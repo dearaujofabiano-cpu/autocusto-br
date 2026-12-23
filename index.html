@@ -1,695 +1,531 @@
 <!DOCTYPE html>
-<html class="dark" lang="pt-BR">
+<html lang="pt-BR">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>AutoCusto — Simulador de Custos Veiculares</title>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-<script>
-tailwind.config = {
-  darkMode:"class",
-  theme:{extend:{
-    colors:{
-      "on-secondary-fixed":"#0f1d2a","inverse-primary":"#5d5e62",
-      "surface-container-high":"#1f2a3c","on-background":"#d8e3fb",
-      "surface-container-lowest":"#040e1f","tertiary-fixed":"#6bff8f",
-      "primary":"#c6c6ca","on-secondary":"#243240","surface-tint":"#c6c6ca",
-      "primary-fixed":"#e2e2e6","surface":"#081425","on-primary-fixed":"#1a1c1f",
-      "outline-variant":"#45474a","surface-dim":"#081425","secondary":"#bac8da",
-      "on-tertiary-fixed-variant":"#005321","error-container":"#93000a",
-      "inverse-surface":"#d8e3fb","on-tertiary-container":"#009241",
-      "error":"#ffb4ab","surface-container-highest":"#2a3548",
-      "on-primary-container":"#7d7e82","on-tertiary-fixed":"#002109",
-      "on-secondary-container":"#acbacc","on-error-container":"#ffdad6",
-      "on-primary":"#2f3034","surface-container":"#152031","background":"#081425",
-      "surface-container-low":"#111c2d","on-surface-variant":"#c6c6ca",
-      "on-primary-fixed-variant":"#45474a","secondary-container":"#3d4a5a",
-      "on-error":"#690005","primary-fixed-dim":"#c6c6ca","secondary-fixed-dim":"#bac8da",
-      "tertiary":"#4ae176","on-surface":"#d8e3fb","on-secondary-fixed-variant":"#3b4857",
-      "inverse-on-surface":"#263143","surface-bright":"#2f3a4c","tertiary-fixed-dim":"#4ae176",
-      "surface-variant":"#2a3548","primary-container":"#121417","on-tertiary":"#003915",
-      "secondary-fixed":"#d6e4f7","tertiary-container":"#001906","outline":"#8f9094"
-    },
-    borderRadius:{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},
-    spacing:{
-      "xl":"64px","sm":"16px","md":"24px","margin-desktop":"48px","base":"4px",
-      "gutter":"20px","lg":"40px","margin-mobile":"16px","xs":"8px"
-    },
-    fontFamily:{
-      "display-lg":["Inter"],"label-sm":["Inter"],"headline-lg-mobile":["Inter"],
-      "body-md":["Inter"],"data-mono":["JetBrains Mono"],"headline-md":["Inter"],
-      "headline-lg":["Inter"],"body-lg":["Inter"]
-    },
-    fontSize:{
-      "display-lg":["48px",{"lineHeight":"56px","letterSpacing":"-0.02em","fontWeight":"700"}],
-      "label-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.05em","fontWeight":"600"}],
-      "headline-lg-mobile":["24px",{"lineHeight":"32px","fontWeight":"600"}],
-      "body-md":["16px",{"lineHeight":"24px","fontWeight":"400"}],
-      "data-mono":["14px",{"lineHeight":"20px","fontWeight":"500"}],
-      "headline-md":["24px",{"lineHeight":"32px","fontWeight":"600"}],
-      "headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.01em","fontWeight":"600"}],
-      "body-lg":["18px",{"lineHeight":"28px","fontWeight":"400"}]
-    }
-  }}
-}
-</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoCusto: quanto custa rodar com cada carro</title>
+<meta name="description" content="Compare quanto custa rodar com dois ou três carros, por km, por mês e por ano. A conta usa o consumo oficial do Inmetro e os preços médios da ANP.">
+<link rel="canonical" href="https://autocusto-podevcast.vercel.app/">
+<meta name="theme-color" content="#0B4EA2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AutoCusto">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://autocusto-podevcast.vercel.app/">
+<meta property="og:title" content="AutoCusto: quanto custa rodar com cada carro">
+<meta property="og:description" content="Escolha os carros e os quilômetros por dia. A conta usa o consumo oficial do Inmetro e os preços médios da ANP.">
+<meta property="og:image" content="https://autocusto-podevcast.vercel.app/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Faixas coloridas comparando o custo por mês de dois carros, no estilo da etiqueta de consumo.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
-.material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;user-select:none}
-.glass-panel{background:rgba(31,42,60,0.4);backdrop-filter:blur(12px);border:1px solid rgba(160,174,192,0.1)}
-.input-focus-glow:focus-within{box-shadow:0 0 0 2px rgba(74,225,118,0.2);border-color:#4ae176}
-/* Seletores em cascata: a lista suspensa do <select> é desenhada pelo sistema
-   operacional e não herda o tema. Sem isto, as opções abrem com fundo claro e
-   o texto #d8e3fb do tema, ficando ilegíveis. */
-select option{background-color:#111c2d;color:#d8e3fb}
-select option:checked{background-color:#263143;color:#ffffff}
-/* Placeholder e opções desabilitadas em tom secundário */
-select option[value=""]{color:#c6c6ca}
-/* Firefox/Windows: quando desabilitado, mantém contraste em vez de cinza plano */
-select:disabled{color:#c6c6ca;opacity:1}
-/* color-scheme dark faz o navegador desenhar a seta e o popup no tema escuro */
-select{color-scheme:dark}
-input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.segmented-btn.active{background-color:#4ae176;color:#002109}
-body{min-height:max(884px,100dvh)}
+/* Identidade: a letra é a Overpass, da mesma família das placas de estrada.
+   O resultado é desenhado como a etiqueta de consumo que todo carro novo
+   traz no vidro: faixas coloridas, a mais curta para o carro mais barato.
+   Os preços de referência ficam numa placa azul, a de serviços da estrada. */
+:root{
+  --concreto:#ECEEF0;
+  --papel:#FFFFFF;
+  --tinta:#14181C;
+  --tinta-2:#4B5560;
+  --linha:#CCD2D9;
+  --placa:#0B4EA2;
+  --placa-escura:#083B7C;
+  --faixa-verde:#00A859;
+  --faixa-amarela:#F2C200;
+  --faixa-laranja:#F08A1C;
+  --faixa-neutra:#8A949E;
+  --verde-texto:#00693A;
+  --aviso-fundo:#FFF4D6;
+  --aviso-texto:#6B4A00;
+  --erro:#B3261E;
+  --erro-fundo:#FCEEEE;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--concreto);color:var(--tinta);font-family:'Overpass',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ul,dl,dd,fieldset,legend{margin:0;padding:0}
+fieldset{border:0;min-width:0}
+ul{list-style:none}
+a{color:var(--placa)}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none !important}
+.inteiro{white-space:nowrap}
+:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+.pagina{max-width:1120px;margin:0 auto;padding:0 16px}
 
-/* resultado */
-.tipo-pill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:20px}
-.tipo-ICE{background:#2a2a2a;color:#aaa}
-.tipo-HEV{background:rgba(74,225,118,.15);color:#4ae176}
-.tipo-PHEV{background:rgba(91,141,246,.15);color:#5b8df6}
-.tipo-BEV{background:rgba(74,225,118,.2);color:#3ddb82}
-.winner-glow{box-shadow:0 0 0 2px rgba(74,225,118,0.4),0 8px 32px rgba(74,225,118,0.08)}
-.result-card{background:rgba(21,32,49,0.6);backdrop-filter:blur(12px);border:1px solid rgba(160,174,192,0.1);border-radius:.5rem;overflow:hidden;transition:all .2s}
-.result-card.winner{border-color:rgba(74,225,118,0.4)}
-.chip-param{background:rgba(42,53,72,0.7);border:1px solid rgba(160,174,192,0.08);border-radius:.25rem;padding:6px 12px;display:flex;flex-direction:column;gap:2px}
-.chip-param .lbl{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#8f9094;font-weight:600}
-.chip-param .val{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;color:#d8e3fb}
-.chip-param .val.green{color:#4ae176}
-.chip-param .val.red{color:#ff6b6b}
-.savings-bar{background:rgba(74,225,118,.08);border:1px solid rgba(74,225,118,.2);border-radius:.5rem;padding:16px 20px;display:flex;align-items:center;gap:14px}
-.analise-block{background:rgba(74,225,118,.04);border-left:3px solid #4ae176;border-radius:0 .25rem .25rem 0;padding:16px 20px;font-size:14px;line-height:1.8;color:#c6c6ca}
-.oth-scenario{background:rgba(42,53,72,0.5);border-radius:.25rem;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}
-@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.fade-up{animation:fadeUp .35s ease}
-@keyframes spin{to{transform:rotate(360deg)}}
-.spin{animation:spin .65s linear infinite}
+/* Topo */
+.topo{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0}
+.marca{display:flex;align-items:center;gap:10px;font-weight:900;font-size:22px;letter-spacing:-.01em;line-height:1}
+.marca svg{flex-shrink:0}
+.marca-texto{display:flex;flex-direction:column;gap:4px}
+.marca-de{font-weight:400;font-size:13px;letter-spacing:0;color:var(--tinta-2)}
+.idiomas{display:flex;border:1px solid var(--tinta);border-radius:6px;overflow:hidden}
+.idiomas button{background:var(--papel);border:0;padding:8px 14px;min-height:40px;font-weight:800;font-size:14px;cursor:pointer}
+.idiomas button[aria-pressed="true"]{background:var(--tinta);color:#fff}
+.idiomas button:focus-visible{outline-offset:-3px;outline-color:var(--faixa-amarela)}
 
-/* ── TERMS MODAL ── */
-#termsModal{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-start;justify-content:center;background:rgba(4,14,31,0.96);backdrop-filter:blur(16px);padding:2rem 1rem;overflow-y:auto}
-.terms-box{background:#111c2d;border:1px solid rgba(74,225,118,0.25);border-radius:.75rem;max-width:580px;width:100%;display:flex;flex-direction:column;box-shadow:0 32px 100px rgba(0,0,0,0.8);margin:auto}
-.terms-header{padding:1.5rem 1.5rem 1rem;border-bottom:1px solid rgba(69,71,74,0.4)}
-.terms-header h2{font-size:18px;font-weight:700;color:#d8e3fb;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
-.terms-header p{font-size:13px;color:#8f9094;margin-top:4px}
-.terms-scroll{overflow-y:auto;padding:1.25rem 1.5rem;max-height:55vh;scrollbar-width:thin;scrollbar-color:#2a3548 transparent}
-.terms-scroll::-webkit-scrollbar{width:4px}
-.terms-scroll::-webkit-scrollbar-thumb{background:#2a3548;border-radius:4px}
-.terms-section{margin-bottom:1.25rem}
-.terms-section h3{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4ae176;margin-bottom:.5rem}
-.terms-section p,.terms-section li{font-size:13px;color:#c6c6ca;line-height:1.7}
-.terms-section ul{padding-left:1.25rem;margin-top:.25rem}
-.terms-section li{margin-bottom:.25rem}
-.terms-footer{padding:1rem 1.5rem;border-top:1px solid rgba(69,71,74,0.4);display:flex;flex-direction:column;gap:.75rem}
-.terms-check{display:flex;align-items:flex-start;gap:.75rem;cursor:pointer}
-.terms-check input[type=checkbox]{width:16px;height:16px;margin-top:2px;accent-color:#4ae176;flex-shrink:0;cursor:pointer}
-.terms-check span{font-size:13px;color:#c6c6ca;line-height:1.5}
-.terms-check span strong{color:#d8e3fb}
-.btn-accept{width:100%;padding:12px;background:#4ae176;color:#002109;font-weight:700;font-size:14px;border:none;border-radius:.5rem;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Inter',sans-serif}
-.btn-accept:hover{background:#6bff8f}
-.btn-accept:disabled{opacity:.35;cursor:not-allowed}
-/* ── DISCLAIMER BANNER ── */
-#disclaimerBanner{background:rgba(245,200,66,0.06);border:1px solid rgba(245,200,66,0.18);border-radius:.5rem;padding:.75rem 1rem;display:flex;align-items:flex-start;gap:.75rem;margin-bottom:1.25rem}
-#disclaimerBanner .disc-icon{color:#f5c842;font-size:18px;flex-shrink:0;margin-top:1px}
-#disclaimerBanner .disc-text{font-size:12px;color:#9e9b8e;line-height:1.6}
-#disclaimerBanner .disc-text strong{color:#f5c842}
-#disclaimerBanner .disc-close{margin-left:auto;background:none;border:none;color:#5e5c52;cursor:pointer;font-size:16px;padding:0 0 0 .5rem;flex-shrink:0;line-height:1}
-/* ── FOOTER ── */
-.site-footer{border-top:1px solid rgba(69,71,74,0.3);padding:1.5rem 1.5rem 6rem;margin-top:2rem;max-width:1280px;margin-left:auto;margin-right:auto}
-@media(min-width:768px){.site-footer{padding-left:3rem;padding-right:3rem}}
-.footer-inner{display:flex;flex-direction:column;gap:1rem}
-@media(min-width:640px){.footer-inner{flex-direction:row;align-items:center;justify-content:space-between}}
-.footer-disclaimer{font-size:11px;color:#5e5c52;line-height:1.7;max-width:520px}
-.footer-brand{display:flex;flex-direction:column;align-items:flex-start;gap:4px;flex-shrink:0}
-@media(min-width:640px){.footer-brand{align-items:flex-end}}
-.powered-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#45474a;font-weight:600}
-.powered-name{font-size:13px;font-weight:700;color:#c6c6ca;letter-spacing:-.01em}
-.powered-name span{color:#4ae176}
-.terms-link-btn{font-size:11px;color:#45474a;cursor:pointer;text-decoration:underline;margin-top:2px;background:none;border:none;padding:0;font-family:'Inter',sans-serif}
-.terms-link-btn:hover{color:#8f9094}
+/* Abertura */
+.abertura{padding:24px 0 28px}
+.abertura h1{font-weight:900;font-size:clamp(34px,7.2vw,60px);line-height:1.02;letter-spacing:-.025em;max-width:16ch}
+.abertura p{margin-top:14px;font-size:18px;line-height:1.5;color:var(--tinta-2);max-width:54ch}
+
+/* Formulário e placa de preços */
+.entrada{display:grid;gap:24px;align-items:start}
+.painel{background:var(--papel);border:1px solid var(--linha);border-radius:8px;padding:20px}
+.carro-campos{padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--linha)}
+.carro-campos legend{font-weight:800;font-size:15px;margin-bottom:8px}
+.selecoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.selecoes .campo:last-child{grid-column:1 / -1}
+.campo label{display:block;font-size:13px;color:var(--tinta-2);margin-bottom:3px}
+.campo select,.km-caixa input{width:100%;min-height:48px;padding:10px 12px;background:var(--papel);border:1px solid var(--tinta-2);border-radius:6px;font-size:16px}
+.campo select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2314181C' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.campo select:disabled{background-color:var(--concreto);border-color:var(--linha);color:var(--tinta-2);opacity:1}
+.campo select:focus-visible,.km-caixa input:focus-visible{outline:3px solid var(--placa);outline-offset:1px;border-color:var(--placa)}
+.texto-botao{background:none;border:0;padding:10px 0;min-height:44px;font-weight:800;color:var(--placa);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.km{margin-top:6px}
+.km > label{display:block;font-weight:800;font-size:15px;margin-bottom:8px}
+.km-linha{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+.km-caixa{position:relative}
+.km-caixa input{font-weight:800;font-size:22px;padding-right:48px;-moz-appearance:textfield}
+.km-caixa input::-webkit-outer-spin-button,.km-caixa input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.km-caixa span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--tinta-2);font-size:15px;pointer-events:none}
+.km input[type=range]{width:100%;accent-color:var(--placa);min-height:32px}
+.ciclo{margin-top:8px;font-size:14px;color:var(--tinta-2)}
+.acoes{margin-top:20px}
+.botao{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 26px;background:var(--placa);color:#fff;border:2px solid var(--placa);border-radius:8px;font-weight:800;font-size:17px;cursor:pointer}
+.botao:hover{background:var(--placa-escura);border-color:var(--placa-escura)}
+.botao:disabled{opacity:.6;cursor:progress}
+.botao.secundario{background:var(--papel);color:var(--placa)}
+.botao.secundario:hover{background:#E8F0FA;border-color:var(--placa)}
+.botao.largo{width:100%}
+.aviso-erro{margin-top:14px;padding:12px 14px;background:var(--erro-fundo);border-left:4px solid var(--erro);border-radius:4px;color:#5C1410}
+.prontas{margin-top:22px;padding-top:18px;border-top:1px solid var(--linha)}
+.prontas p{font-size:14px;color:var(--tinta-2);margin-bottom:8px}
+.prontas ul{display:flex;flex-wrap:wrap;gap:8px}
+.prontas button{background:var(--papel);border:1px solid var(--tinta);border-radius:6px;padding:9px 14px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}
+.prontas button:hover{background:var(--tinta);color:#fff}
+.nota{margin-top:18px;font-size:13px;line-height:1.55;color:var(--tinta-2)}
+.nota button{font-size:13px;padding:0;min-height:0;font-weight:600}
+
+.placa{background:var(--placa);color:#fff;border-radius:14px;padding:26px 24px 22px;box-shadow:inset 0 0 0 5px var(--placa),inset 0 0 0 7px #fff}
+.placa h2{font-weight:800;font-size:19px;line-height:1.2}
+.placa .periodo{font-size:13.5px;margin-top:2px;color:#D6E4F7}
+.placa table{width:100%;border-collapse:collapse;margin-top:12px}
+.placa th,.placa td{padding:9px 0;border-top:1px solid rgba(255,255,255,.3);text-align:left;font-weight:400;vertical-align:baseline}
+.placa td{text-align:right;white-space:nowrap}
+.placa td strong{font-weight:900;font-size:24px;letter-spacing:-.01em}
+.placa td span{font-size:13px;color:#D6E4F7;margin-left:3px}
+.placa .regra{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.3);font-size:14px;line-height:1.45}
+.placa .regra + .regra{border-top:0;padding-top:0;margin-top:8px;color:#D6E4F7;font-size:13px}
+
+/* Resultado: a etiqueta */
+#resultArea{margin-top:32px;scroll-margin-top:16px}
+.etiqueta{background:var(--papel);border:2px solid var(--tinta);border-radius:6px;overflow:hidden}
+.etiqueta-cabeca{background:var(--tinta);color:#fff;padding:16px 20px}
+.etiqueta-cabeca h2{font-weight:900;font-size:clamp(22px,4.4vw,30px);line-height:1.1;letter-spacing:-.015em}
+.etiqueta-cabeca p{margin-top:6px;font-size:14px;color:#C9D0D8}
+.faixa-linha{padding:22px 20px;border-bottom:1px solid var(--linha)}
+.carro-nome{font-weight:800;font-size:19px;line-height:1.2;letter-spacing:-.005em}
+.carro-tipo{margin-top:2px;font-size:14px;color:var(--tinta-2)}
+.selo{margin-left:10px;font-weight:800;color:var(--verde-texto)}
+.trilho{display:grid;gap:8px;margin-top:12px}
+.barra{height:40px;width:max(var(--largura),56px);background:var(--faixa-neutra);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%);animation:crescer .6s cubic-bezier(.2,.7,.2,1) both}
+.faixa-verde .barra{background:var(--faixa-verde)}
+.faixa-amarela .barra{background:var(--faixa-amarela)}
+.faixa-laranja .barra{background:var(--faixa-laranja)}
+@keyframes crescer{from{width:56px}}
+.preco{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.preco strong{font-weight:900;font-size:32px;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.preco span{font-size:15px;color:var(--tinta-2)}
+.preco .a-mais{flex-basis:100%;font-weight:600;color:var(--tinta)}
+.numeros{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:14px}
+.numeros dt{font-size:13px;color:var(--tinta-2)}
+.numeros dd{font-weight:600;font-size:16px}
+.outros{margin-top:12px;font-size:14.5px}
+.outros li{padding:6px 0;border-top:1px dashed var(--linha);display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px}
+.outros li:first-child{border-top:0;color:var(--tinta-2);font-size:13px;padding-bottom:2px}
+.oficial{margin-top:10px;font-size:13.5px;color:var(--tinta-2)}
+.observacao{margin-top:8px;padding:8px 12px;background:var(--aviso-fundo);color:var(--aviso-texto);border-radius:4px;font-size:13.5px}
+.resumo{padding:22px 20px;border-bottom:1px solid var(--linha)}
+.resumo-valor{font-weight:900;font-size:clamp(26px,5.4vw,38px);line-height:1.08;letter-spacing:-.02em}
+.resumo-texto{margin-top:6px;color:var(--tinta-2)}
+.analise{padding:20px;font-size:16px;line-height:1.6;max-width:72ch}
+.etiqueta-pe{padding:18px 20px 20px;background:#F5F6F7;border-top:1px solid var(--linha)}
+.etiqueta-pe .fontes{font-size:13px;line-height:1.55;color:var(--tinta-2);max-width:80ch}
+.partilha{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.partilha .botao{min-height:48px;font-size:16px;padding:10px 20px}
+.assinatura{margin-top:16px;font-size:13px;font-weight:600}
+.link-manual{margin-top:12px}
+.link-manual label{display:block;font-size:13px;color:var(--tinta-2);margin-bottom:4px}
+.link-manual input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--tinta-2);border-radius:6px;font-size:14px}
+
+/* Rodapé */
+.rodape{margin-top:48px;padding:24px 0 40px;border-top:1px solid var(--linha);font-size:13px;line-height:1.6;color:var(--tinta-2)}
+.rodape p{max-width:86ch}
+.rodape .linha-links{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px}
+.rodape .linha-links a,.rodape .linha-links button{font-size:13px;font-weight:600;color:var(--placa);padding:0;min-height:0}
+.rodape .feito{margin-top:16px;color:var(--tinta);font-size:14px}
+
+/* Termos de uso */
+#termsModal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto;background:rgba(20,24,28,.72)}
+.termos{background:var(--papel);border:2px solid var(--tinta);border-radius:6px;max-width:600px;width:100%;margin:auto}
+.termos-cabeca{background:var(--tinta);color:#fff;padding:16px 20px}
+.termos-cabeca h2{font-weight:900;font-size:22px;line-height:1.15}
+.termos-cabeca p{margin-top:4px;font-size:14px;color:#C9D0D8}
+.termos-texto{padding:18px 20px;max-height:52vh;overflow-y:auto;font-size:14.5px;line-height:1.6}
+.termos-texto h3{font-weight:800;font-size:15px;margin:16px 0 4px}
+.termos-texto h3:first-child{margin-top:0}
+.termos-texto ul{list-style:disc;padding-left:20px;margin:4px 0}
+.termos-texto p + p{margin-top:8px}
+.termos-pe{padding:16px 20px 20px;border-top:1px solid var(--linha)}
+.termos-aceite{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.5;cursor:pointer;margin-bottom:14px}
+.termos-aceite input{width:22px;height:22px;flex-shrink:0;margin:1px 0 0;accent-color:var(--placa)}
+
+@media (min-width:640px){
+  .pagina{padding:0 32px}
+  .painel{padding:28px}
+  .selecoes{grid-template-columns:1fr 1fr 1.35fr}
+  .selecoes .campo:last-child{grid-column:auto}
+  .trilho{grid-template-columns:minmax(0,1fr) 230px;gap:20px;align-items:center}
+  .preco{justify-content:flex-end;text-align:right}
+  .preco .a-mais{text-align:right}
+  .faixa-linha,.resumo,.analise{padding-left:28px;padding-right:28px}
+  .etiqueta-cabeca,.etiqueta-pe{padding-left:28px;padding-right:28px}
+}
+@media (min-width:980px){
+  .abertura{padding:36px 0 40px}
+  .entrada{grid-template-columns:minmax(0,1fr) 310px;gap:28px}
+}
+@media (prefers-reduced-motion:reduce){
+  .barra{animation:none}
+  html{scroll-behavior:auto}
+}
 </style>
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="da8ab6a0-c1c7-4cf6-988e-4aee3eb322b0"></script>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="da8ab6a0-c1c7-4cf6-988e-4aee3eb322b0" data-domains="autocusto-podevcast.vercel.app"></script>
 </head>
+<body>
 
-<!-- TERMS MODAL -->
-<div id="termsModal">
-  <div class="terms-box">
-    <div class="terms-header">
-      <h2>
-        <span class="material-symbols-outlined" style="font-size:20px;color:#4ae176">gavel</span>
-        Termos de Uso — AutoCusto
-      </h2>
+<div class="pagina">
+
+  <header class="topo">
+    <div class="marca">
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+        <polygon points="2,3 10,3 13,5.5 10,8 2,8" fill="#00A859"/>
+        <polygon points="2,9.5 15,9.5 18,12 15,14.5 2,14.5" fill="#F2C200"/>
+        <polygon points="2,16 19,16 22,18.5 19,21 2,21" fill="#F08A1C"/>
+      </svg>
+      <span class="marca-texto"><span>AutoCusto</span><span class="marca-de" data-t="do-podevcast">uma ferramenta do PodEVCast</span></span>
+    </div>
+    <div class="idiomas" role="group" aria-label="Idioma">
+      <button type="button" id="langPT" aria-pressed="true">PT</button>
+      <button type="button" id="langEN" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="abertura">
+      <h1 data-t="titulo">Quanto custa rodar com cada carro?</h1>
+      <p data-t="subtitulo">Escolha dois ou três carros e quantos quilômetros você roda por dia. A conta usa o consumo oficial do Inmetro e os preços médios da ANP.</p>
+    </section>
+
+    <div class="entrada">
+      <form class="painel" id="formComparar" novalidate>
+        <fieldset class="carro-campos">
+          <legend data-t="carro-1">Primeiro carro</legend>
+          <div class="selecoes">
+            <div class="campo"><label for="veiculoA_marca" data-t="marca">Marca</label><select id="veiculoA_marca"></select></div>
+            <div class="campo"><label for="veiculoA_modelo" data-t="modelo">Modelo</label><select id="veiculoA_modelo" disabled></select></div>
+            <div class="campo"><label for="veiculoA_versao" data-t="versao">Versão</label><select id="veiculoA_versao" disabled></select></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="carro-campos">
+          <legend data-t="carro-2">Segundo carro</legend>
+          <div class="selecoes">
+            <div class="campo"><label for="veiculoB_marca" data-t="marca">Marca</label><select id="veiculoB_marca"></select></div>
+            <div class="campo"><label for="veiculoB_modelo" data-t="modelo">Modelo</label><select id="veiculoB_modelo" disabled></select></div>
+            <div class="campo"><label for="veiculoB_versao" data-t="versao">Versão</label><select id="veiculoB_versao" disabled></select></div>
+          </div>
+          <button type="button" class="texto-botao" id="addVehicleBtn">Adicionar um terceiro carro</button>
+        </fieldset>
+
+        <fieldset class="carro-campos" id="veiculoCRow" hidden>
+          <legend data-t="carro-3">Terceiro carro</legend>
+          <div class="selecoes">
+            <div class="campo"><label for="veiculoC_marca" data-t="marca">Marca</label><select id="veiculoC_marca"></select></div>
+            <div class="campo"><label for="veiculoC_modelo" data-t="modelo">Modelo</label><select id="veiculoC_modelo" disabled></select></div>
+            <div class="campo"><label for="veiculoC_versao" data-t="versao">Versão</label><select id="veiculoC_versao" disabled></select></div>
+          </div>
+          <button type="button" class="texto-botao" id="removeVehicleBtn" data-t="remover-terceiro">Remover o terceiro carro</button>
+        </fieldset>
+
+        <div class="km">
+          <label for="kmInput" data-t="km-pergunta">Quantos km você roda por dia?</label>
+          <div class="km-linha">
+            <div class="km-caixa">
+              <input id="kmInput" type="number" inputmode="numeric" value="20" min="1" max="1000">
+              <span>km</span>
+            </div>
+            <input id="kmRange" type="range" min="1" max="300" value="20" aria-label="Km por dia">
+          </div>
+          <p class="ciclo" id="cicloLabel"></p>
+        </div>
+
+        <div class="acoes">
+          <button type="submit" class="botao largo" id="btnComparar"><span id="btn-label">Comparar</span></button>
+          <p class="aviso-erro" id="formErro" role="alert" hidden></p>
+        </div>
+
+        <div class="prontas">
+          <p data-t="prontas">Ou veja uma comparação pronta:</p>
+          <ul>
+            <li><button type="button" data-exemplo="0">Onix Premier x Dolphin Mini</button></li>
+            <li><button type="button" data-exemplo="1">Corolla híbrido x BYD King</button></li>
+            <li><button type="button" data-exemplo="2">Polo Track x GWM Ora 03</button></li>
+          </ul>
+        </div>
+
+        <p class="nota"><span id="disc-main-text"></span> <button type="button" class="texto-botao" data-abrir-termos data-t="ver-termos">Ver termos de uso</button></p>
+      </form>
+
+      <aside class="placa" aria-labelledby="placaTitulo">
+        <h2 id="placaTitulo" data-t="placa-titulo">Preços usados na conta</h2>
+        <p class="periodo" id="priceSourceLabel"></p>
+        <table>
+          <tr><th scope="row" data-t="gasolina">Gasolina</th><td><strong id="price1Val">...</strong> <span data-t="por-litro">por litro</span></td></tr>
+          <tr><th scope="row" data-t="etanol">Etanol</th><td><strong id="price2Val">...</strong> <span data-t="por-litro">por litro</span></td></tr>
+          <tr><th scope="row">Diesel S10</th><td><strong id="priceDieselVal">...</strong> <span data-t="por-litro">por litro</span></td></tr>
+          <tr><th scope="row" data-t="energia">Energia</th><td><strong id="price3Val">...</strong> <span data-t="por-kwh">por kWh</span></td></tr>
+        </table>
+        <p class="regra" id="price4Val"></p>
+        <p class="regra" data-t="energia-nota">Energia: tarifa residencial média da ANEEL, com impostos estimados.</p>
+      </aside>
+    </div>
+
+    <div id="resultArea" aria-live="polite"></div>
+  </main>
+
+  <footer class="rodape">
+    <p><strong>Aviso legal:</strong> Os resultados apresentados são estimativas baseadas em dados públicos do PBEV INMETRO e preços médios públicos de combustíveis. Valores reais de consumo variam conforme estilo de condução, condições de tráfego, estado do veículo e fatores ambientais. Esta ferramenta tem caráter exclusivamente educacional e de planejamento. A <span class="inteiro">Navitas Core - Soluções Digitais</span> não se responsabiliza por decisões tomadas com base nestas informações.</p>
+    <div class="linha-links">
+      <button type="button" class="texto-botao" data-abrir-termos data-t="termos-completos">Termos de uso completos</button>
+      <a href="https://www.gov.br/inmetro/pt-br/assuntos/avaliacao-da-conformidade/programa-brasileiro-de-etiquetagem/tabelas-de-eficiencia-energetica/veiculos-automotivos-pbe-veicular" target="_blank" rel="noopener" data-t="link-pbev">Tabelas do PBE Veicular, Inmetro</a>
+      <a href="https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/levantamento-de-precos-de-combustiveis-ultimas-semanas-pesquisadas" target="_blank" rel="noopener" data-t="link-anp">Pesquisa semanal de preços, ANP</a>
+    </div>
+    <p class="feito"><span data-t="rodape-podevcast">O AutoCusto é uma ferramenta gratuita do PodEVCast.</span> Powered by <a class="inteiro" href="https://www.navitascore.com/?utm_source=autocusto&amp;utm_medium=referral&amp;utm_campaign=powered_by" target="_blank" rel="noopener" data-umami-event="clique-navitas-core"><strong>Navitas Core - Soluções Digitais</strong></a>. © 2026. <span data-t="direitos">Todos os direitos reservados.</span></p>
+  </footer>
+
+</div>
+
+<!-- Termos de uso -->
+<div id="termsModal" role="dialog" aria-modal="true" aria-labelledby="termosTitulo" hidden>
+  <div class="termos">
+    <div class="termos-cabeca">
+      <h2 id="termosTitulo">Termos de uso do AutoCusto</h2>
       <p>Leia antes de continuar. Seu uso da ferramenta implica aceite.</p>
     </div>
-    <div class="terms-scroll">
+    <div class="termos-texto" tabindex="0">
+      <h3>1. Natureza da ferramenta</h3>
+      <p>O AutoCusto é uma <strong>ferramenta educacional e de planejamento financeiro</strong> para comparação de custos operacionais veiculares. Não se trata de consultoria financeira, técnica ou de consumo profissional.</p>
 
-      <div class="terms-section">
-        <h3>1. Natureza da Ferramenta</h3>
-        <p>O AutoCusto é uma <strong style="color:#d8e3fb">ferramenta educacional e de planejamento financeiro</strong> para comparação de custos operacionais veiculares. Não se trata de consultoria financeira, técnica ou de consumo profissional.</p>
-      </div>
+      <h3>2. Origem e limitações dos dados</h3>
+      <p>Os dados utilizados nos cálculos são provenientes de fontes públicas oficiais, incluindo:</p>
+      <ul>
+        <li>Tabela PBEV INMETRO</li>
+        <li>Preços médios de combustíveis do Brasil</li>
+        <li>Informações declaradas pelos fabricantes</li>
+        <li>Informações declaradas pela imprensa especializada brasileira</li>
+      </ul>
+      <p>Os valores de consumo são obtidos em <strong>condições laboratoriais padronizadas</strong> e podem diferir significativamente do consumo real, que varia conforme estilo de condução, condições de tráfego, estado de conservação do veículo, topografia, temperatura, carregamento e outros fatores.</p>
 
-      <div class="terms-section">
-        <h3>2. Origem e Limitações dos Dados</h3>
-        <p>Os dados utilizados nos cálculos são provenientes de fontes públicas oficiais, incluindo:</p>
-        <ul>
-          <li>Tabela PBEV INMETRO</li>
-          <li>Preços médios de combustíveis do Brasil</li>
-          <li>Informações declaradas pelos fabricantes</li>
-          <li>Informações declaradas pela imprensa especializada brasileira</li>
-        </ul>
-        <p style="margin-top:.5rem">Os valores de consumo são obtidos em <strong style="color:#d8e3fb">condições laboratoriais padronizadas</strong> e podem diferir significativamente do consumo real, que varia conforme estilo de condução, condições de tráfego, estado de conservação do veículo, topografia, temperatura, carregamento e outros fatores.</p>
-      </div>
+      <h3>3. Estimativas e aproximações</h3>
+      <p>Os resultados apresentados são <strong>estimativas para fins de planejamento</strong> e não representam garantia de valores reais. Preços de combustível e energia são médias nacionais ou regionais e estão sujeitos a variação constante. O AutoCusto não se responsabiliza por divergências entre os valores calculados e os custos efetivamente incorridos pelo usuário.</p>
 
-      <div class="terms-section">
-        <h3>3. Estimativas e Aproximações</h3>
-        <p>Os resultados apresentados são <strong style="color:#d8e3fb">estimativas para fins de planejamento</strong> e não representam garantia de valores reais. Preços de combustível e energia são médias nacionais ou regionais e estão sujeitos a variação constante. O AutoCusto não se responsabiliza por divergências entre os valores calculados e os custos efetivamente incorridos pelo usuário.</p>
-      </div>
+      <h3>4. Limitação de responsabilidade</h3>
+      <p>O uso desta ferramenta para embasar decisões de compra, financiamento ou qualquer outra decisão financeira é de <strong>exclusiva responsabilidade do usuário</strong>. A <span class="inteiro">Navitas Core - Soluções Digitais</span>, os desenvolvedores e colaboradores do AutoCusto não se responsabilizam por perdas, danos diretos ou indiretos decorrentes do uso das informações aqui fornecidas.</p>
 
-      <div class="terms-section">
-        <h3>4. Limitação de Responsabilidade</h3>
-        <p>O uso desta ferramenta para embasar decisões de compra, financiamento ou qualquer outra decisão financeira é de <strong style="color:#d8e3fb">exclusiva responsabilidade do usuário</strong>. A Navitas Core - Soluções Digitais, os desenvolvedores e colaboradores do AutoCusto não se responsabilizam por perdas, danos diretos ou indiretos decorrentes do uso das informações aqui fornecidas.</p>
-      </div>
+      <h3>5. Atualização dos dados</h3>
+      <p>Os dados de referência são atualizados periodicamente, mas podem não refletir alterações recentes em preços, lançamentos de modelos ou revisões de dados pelo INMETRO. Consulte sempre as fontes oficiais para decisões de alto impacto financeiro.</p>
 
-      <div class="terms-section">
-        <h3>5. Atualização dos Dados</h3>
-        <p>Os dados de referência são atualizados periodicamente, mas podem não refletir alterações recentes em preços, lançamentos de modelos ou revisões de dados pelo INMETRO. Consulte sempre as fontes oficiais para decisões de alto impacto financeiro.</p>
-      </div>
-
-      <div class="terms-section">
-        <h3>6. Recomendação</h3>
-        <p>Para decisões de compra de veículos, recomendamos complementar a análise com test drives, consulta a concessionárias, simulações de financiamento e avaliação de profissionais qualificados.</p>
-      </div>
-
+      <h3>6. Recomendação</h3>
+      <p>Para decisões de compra de veículos, recomendamos complementar a análise com test drives, consulta a concessionárias, simulações de financiamento e avaliação de profissionais qualificados.</p>
     </div>
-    <div class="terms-footer">
-      <label class="terms-check">
-        <input type="checkbox" id="termsCheckbox" onchange="document.getElementById('btnAccept').disabled=!this.checked">
+    <div class="termos-pe">
+      <label class="termos-aceite" id="termosAceite">
+        <input type="checkbox" id="termsCheckbox">
         <span>Li e compreendo que os dados são <strong>estimativas baseadas em fontes públicas</strong> e não substituem avaliação profissional. Aceito os termos de uso.</span>
       </label>
-      <button class="btn-accept" id="btnAccept" disabled onclick="acceptTerms()">
-        <span class="material-symbols-outlined" style="font-size:18px">check_circle</span>
-        Aceitar e Continuar
-      </button>
+      <button type="button" class="botao largo" id="btnAccept" disabled>Aceitar e continuar</button>
     </div>
   </div>
 </div>
 
-<body class="bg-background text-on-surface min-h-screen flex flex-col font-body-md overflow-x-hidden">
-
-<!-- HEADER -->
-<header class="fixed top-0 left-0 w-full z-50 bg-surface border-b border-outline-variant flex justify-between items-center px-margin-mobile md:px-margin-desktop py-xs h-16">
-  <div class="flex items-center gap-xs">
-    <div style="width:30px;height:30px;background:#081425;border:1px solid rgba(74,225,118,0.3);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-      <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
-        <!-- Raio elétrico -->
-        <path d="M13 2L4.5 13H11L9.5 22L20 11H13.5L13 2Z" fill="#4ae176"/>
-        <!-- Gota de combustível pequena -->
-        <path d="M20 16C20 16 18.5 17.8 18.5 18.6C18.5 19.4 19.2 20 20 20C20.8 20 21.5 19.4 21.5 18.6C21.5 17.8 20 16 20 16Z" fill="#4ae176" opacity="0.6"/>
-      </svg>
-    </div>
-    <h1 class="font-display-lg text-headline-md text-tertiary font-bold">AutoCusto</h1>
-  </div>
-  <div class="flex items-center gap-sm">
-    <!-- SELETOR DE IDIOMA -->
-    <div class="flex bg-surface-container-lowest border border-outline-variant rounded-full p-[3px] gap-[2px]">
-      <button id="langPT" onclick="setLang('pt',this)"
-        class="segmented-btn px-[10px] py-[4px] rounded-full text-[11px] font-semibold transition-all active"
-        style="background:#4ae176;color:#002109">PT</button>
-      <button id="langEN" onclick="setLang('en',this)"
-        class="segmented-btn px-[10px] py-[4px] rounded-full text-[11px] font-semibold transition-all text-on-surface-variant hover:text-on-surface">EN</button>
-    </div>
-    <span class="hidden md:flex items-center gap-xs text-label-sm text-outline-variant" id="dataSourceBadge">
-      <span class="w-2 h-2 rounded-full bg-tertiary inline-block animate-pulse"></span>
-      <span id="dataSourceLabel">PBEV INMETRO</span>
-    </span>
-  </div>
-</header>
-
-
-</div>
-
-<!-- MAIN -->
-<main class="flex-grow pt-24 pb-32 px-margin-mobile md:px-margin-desktop max-w-[1280px] mx-auto w-full">
-
-  <!-- HERO -->
-  <section class="mb-lg">
-    <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-xs" id="hero-title">Descubra o custo real de qualquer veículo</h2>
-    <p class="text-on-surface-variant max-w-2xl font-body-md" id="hero-sub">Compare km/L, custo por km, mensal e anual — lado a lado, com dados oficiais</p>
-  </section>
-
-  
-<!-- DISCLAIMER BANNER -->
-<div id="disclaimerBanner">
-  <span class="material-symbols-outlined disc-icon">info</span>
-  <div class="disc-text">
-    <span id="disc-main-text"><strong id="disc-title">Dados para planejamento.</strong> Os valores são calculados com base em fontes oficiais (PBEV INMETRO) em condições padronizadas e podem divergir do uso real. Variações de tráfego, estilo de condução, temperatura e conservação do veículo afetam o consumo efetivo. Não utilize como única base para decisões de compra.</span>
-    <button class="terms-link" onclick="document.getElementById('termsModal').style.display='flex'" style="display:inline;text-decoration:underline;background:none;border:none;padding:0;color:#45474a;cursor:pointer;font-size:11px" id="disc-terms-link"> Ver termos completos</button>
-  </div>
-  <button class="disc-close" onclick="document.getElementById('disclaimerBanner').style.display='none'" title="Fechar">✕</button>
-</div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
-
-    <!-- LEFT COL: FORM + RESULTS -->
-    <div class="lg:col-span-8 space-y-gutter">
-
-      <!-- VEHICLE SELECTION -->
-      <div class="glass-panel p-md rounded-xl">
-        <div class="flex items-center gap-xs mb-md">
-          <span class="material-symbols-outlined text-tertiary text-[20px]">directions_car</span>
-          <h3 class="font-headline-md text-headline-md text-primary" id="form-section-vehicles">Seleção de Veículos</h3>
-        </div>
-        <p class="text-label-sm text-outline-variant mb-sm" id="vehicle-hint" style="margin-top:-8px">
-          <span class="material-symbols-outlined" style="font-size:13px;vertical-align:-2px;margin-right:3px">info</span>
-          <span id="vehicle-hint-text">Preencha a <strong style="color:#c6c6ca">MARCA</strong>, <strong style="color:#c6c6ca">MODELO</strong> e <strong style="color:#c6c6ca">VERSÃO</strong> dos veículos a serem comparados</span>
-        </p>
-        <!-- Veículo A -->
-        <div class="flex flex-col gap-xs mb-sm">
-          <label class="text-label-sm uppercase tracking-wider text-on-surface-variant" id="l-vA-upper">Veículo A</label>
-          <div class="grid grid-cols-3 gap-xs">
-            <div class="input-focus-glow rounded-lg border border-outline bg-surface-container-lowest px-sm py-xs flex flex-col">
-              <span class="text-[10px] text-outline uppercase tracking-wider mb-[2px]" id="l-marca-a">Marca</span>
-              <select id="veiculoA_marca" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-body-md outline-none text-sm">
-                <option value="">Selecione a marca</option>
-              </select>
-            </div>
-            <div class="input-focus-glow rounded-lg border border-outline bg-surface-container-lowest px-sm py-xs flex flex-col">
-              <span class="text-[10px] text-outline uppercase tracking-wider mb-[2px]" id="l-modelo-a">Modelo</span>
-              <select id="veiculoA_modelo" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-body-md outline-none text-sm" disabled>
-                <option value="">Selecione a marca primeiro</option>
-              </select>
-            </div>
-            <div class="input-focus-glow rounded-lg border border-outline bg-surface-container-lowest px-sm py-xs flex flex-col">
-              <span class="text-[10px] text-outline uppercase tracking-wider mb-[2px]" id="l-versao-a">Versão</span>
-              <select id="veiculoA_versao" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-body-md outline-none text-sm" disabled>
-                <option value="">Selecione o modelo primeiro</option>
-              </select>
-            </div>
-
-          </div>
-        </div>
-        <!-- Veículo B -->
-        <div class="flex flex-col gap-xs mb-sm">
-          <label class="text-label-sm uppercase tracking-wider text-on-surface-variant" id="l-vB-upper">Veículo B</label>
-          <div class="grid grid-cols-3 gap-xs">
-            <div class="input-focus-glow rounded-lg border border-outline bg-surface-container-lowest px-sm py-xs flex flex-col">
-              <span class="text-[10px] text-outline uppercase tracking-wider mb-[2px]" id="l-marca-b">Marca</span>
-              <select id="veiculoB_marca" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-body-md outline-none text-sm">
-                <option value="">Selecione a marca</option>
-              </select>
-            </div>
-            <div class="input-focus-glow rounded-lg border border-outline bg-surface-container-lowest px-sm py-xs flex flex-col">
-              <span class="text-[10px] text-outline uppercase tracking-wider mb-[2px]" id="l-modelo-b">Modelo</span>
-              <select id="veiculoB_modelo" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-body-md outline-none text-sm" disabled>
-                <option value="">Selecione a marca primeiro</option>
-              </select>
-            </div>
-            <div class="input-focus-glow rounded-lg border border-outline bg-surface-container-lowest px-sm py-xs flex flex-col">
-              <span class="text-[10px] text-outline uppercase tracking-wider mb-[2px]" id="l-versao-b">Versão</span>
-              <select id="veiculoB_versao" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-body-md outline-none text-sm" disabled>
-                <option value="">Selecione o modelo primeiro</option>
-              </select>
-            </div>
-
-          </div>
-        </div>
-        <!-- Veículo C toggle -->
-        <div id="veiculoCRow" class="hidden mt-xs">
-          <div class="flex flex-col gap-xs mb-sm">
-            <label class="text-label-sm uppercase tracking-wider text-on-surface-variant" id="l-vC-upper">Veículo C (opcional)</label>
-            <div class="grid grid-cols-3 gap-xs">
-              <div class="input-focus-glow rounded-lg border border-outline bg-surface-container-lowest px-sm py-xs flex flex-col">
-                <span class="text-[10px] text-outline uppercase tracking-wider mb-[2px]" id="l-marca-c">Marca</span>
-                <select id="veiculoC_marca" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-body-md outline-none text-sm">
-                <option value="">Selecione a marca</option>
-              </select>
-              </div>
-              <div class="input-focus-glow rounded-lg border border-outline bg-surface-container-lowest px-sm py-xs flex flex-col">
-                <span class="text-[10px] text-outline uppercase tracking-wider mb-[2px]" id="l-modelo-c">Modelo</span>
-                <select id="veiculoC_modelo" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-body-md outline-none text-sm" disabled>
-                <option value="">Selecione a marca primeiro</option>
-              </select>
-              </div>
-              <div class="input-focus-glow rounded-lg border border-outline bg-surface-container-lowest px-sm py-xs flex flex-col">
-                <span class="text-[10px] text-outline uppercase tracking-wider mb-[2px]" id="l-versao-c">Versão</span>
-                <select id="veiculoC_versao" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-body-md outline-none text-sm" disabled>
-                <option value="">Selecione o modelo primeiro</option>
-              </select>
-              </div>
-
-            </div>
-          </div>
-        </div>
-        <button id="addVehicleBtn" onclick="toggleVehicleC()" class="mt-sm flex items-center gap-xs text-tertiary font-label-sm hover:underline py-xs px-base transition-all group">
-          <span class="material-symbols-outlined text-[18px] group-hover:rotate-90 transition-transform">add</span>
-          ADICIONAR TERCEIRO VEÍCULO
-        </button>
-      </div>
-
-      <!-- PARAMETERS -->
-      <div class="glass-panel p-md rounded-xl">
-        <div class="flex items-center gap-xs mb-md">
-          <span class="material-symbols-outlined text-tertiary text-[20px]">tune</span>
-          <h3 class="font-headline-md text-headline-md text-primary" id="form-section-params">Parâmetros de Uso</h3>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
-          <!-- KM/dia -->
-          <div class="flex flex-col gap-xs">
-            <label class="text-label-sm uppercase tracking-wider text-on-surface-variant" id="l-km-label">Km rodados por dia</label>
-            <div class="flex items-center gap-sm">
-              <div class="flex-grow input-focus-glow transition-all duration-200 rounded-lg border border-outline bg-surface-container-lowest flex items-center px-sm py-xs">
-                <input id="kmInput" class="bg-transparent border-none focus:ring-0 w-full text-on-surface font-data-mono text-xl outline-none" type="number" value="20" min="1" max="500"/>
-                <span class="text-outline-variant font-data-mono">KM</span>
-              </div>
-            </div>
-            <input id="kmRange" class="w-full h-1 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-tertiary mt-xs" max="500" min="1" type="range" value="20"/>
-            <p id="cicloLabel" class="text-label-sm text-outline-variant" id="cicloLabelText">Ciclo: <span class="text-tertiary" id="cicloValue">Urbano</span></p>
-          </div>
-
-        </div>
-
-        <!-- CTA -->
-        <div class="pt-sm">
-          <button id="btnComparar" onclick="runComparativo()" class="w-full bg-tertiary text-on-tertiary font-headline-md py-md rounded-xl flex items-center justify-center gap-sm hover:bg-tertiary-fixed transition-all hover:scale-[1.01] active:scale-[0.99] shadow-[0_8px_30px_rgb(74,225,118,0.1)]">
-            <span id="btnIcon" class="material-symbols-outlined">compare_arrows</span>
-            <span id="btn-label">Comparar Agora</span>
-          </button>
-          <p class="text-center text-label-sm text-outline-variant mt-md">Dados: PBEV INMETRO · Preços médios públicos de combustíveis · Estimativas para planejamento</p>
-        </div>
-      </div>
-
-      <!-- RESULTS AREA -->
-      <div id="resultArea"></div>
-
-    </div><!-- /left col -->
-
-    <!-- RIGHT COL: SIDEBAR -->
-    <div class="lg:col-span-4 space-y-gutter">
-
-      <!-- DESTAQUE TÉCNICO -->
-      <div class="bg-surface-container p-md border border-outline-variant rounded-xl">
-        <h4 class="text-label-sm text-tertiary uppercase mb-sm" id="sidebar-highlight">Destaque Técnico</h4>
-        <div class="aspect-video w-full rounded-lg overflow-hidden mb-md bg-surface-container-high flex items-center justify-center">
-          <span class="material-symbols-outlined text-tertiary" style="font-size:48px;opacity:.3">electric_car</span>
-        </div>
-        <p class="font-body-md text-on-surface-variant" id="techHighlightText">
-          A <strong class="text-primary">Tabela PBEV INMETRO</strong> reúne dados de consumo, autonomia e emissões de centenas de modelos vendidos no Brasil, incluindo elétricos, híbridos e flex. É a referência usada pelo nosso simulador.
-        </p>
-      </div>
-
-      <!-- REFERÊNCIAS DE PREÇO -->
-      <div class="bg-surface-container-low p-md border border-outline-variant/30 rounded-xl">
-        <div class="flex items-center justify-between mb-sm">
-          <span class="text-label-sm text-outline-variant uppercase" id="sidebar-prices">Preços de Referência</span>
-          <span class="text-tertiary font-data-mono text-label-sm" id="priceSourceLabel"></span>
-        </div>
-        <ul class="space-y-xs" id="pricesList">
-          <li class="flex justify-between items-center py-xs border-b border-outline-variant/10">
-            <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-outline-variant">local_gas_station</span><span class="text-body-md text-primary" id="price1Label">Gasolina</span></div>
-            <span class="font-data-mono text-tertiary text-label-sm" id="price1Val">...</span>
-          </li>
-          <li class="flex justify-between items-center py-xs border-b border-outline-variant/10" id="price2Row">
-            <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-outline-variant">local_gas_station</span><span class="text-body-md text-primary" id="price2Label">Etanol</span></div>
-            <span class="font-data-mono text-tertiary text-label-sm" id="price2Val">...</span>
-          </li>
-          <li class="flex justify-between items-center py-xs border-b border-outline-variant/10">
-            <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-outline-variant">local_gas_station</span><span class="text-body-md text-primary" id="priceDieselLabel">Diesel S10</span></div>
-            <span class="font-data-mono text-tertiary text-label-sm" id="priceDieselVal">...</span>
-          </li>
-          <li class="flex justify-between items-center py-xs border-b border-outline-variant/10">
-            <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-outline-variant">bolt</span><span class="text-body-md text-primary" id="price3Label">Energia</span></div>
-            <span class="font-data-mono text-tertiary text-label-sm" id="price3Val">...</span>
-          </li>
-          <li class="flex justify-between items-center py-xs" id="price4Row">
-            <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-tertiary">check_circle</span><span class="text-body-md text-primary" id="price4Label">Etanol compensa?</span></div>
-            <span class="font-data-mono text-tertiary text-label-sm" id="price4Val">...</span>
-          </li>
-        </ul>
-      </div>
-
-      <!-- EXEMPLOS POPULARES -->
-      <div class="bg-surface-container-low p-md border border-outline-variant/30 rounded-xl">
-        <div class="flex items-center justify-between mb-sm">
-          <span class="text-label-sm text-outline-variant uppercase" id="sidebar-examples">Compare Agora</span>
-          <span class="text-tertiary font-data-mono text-label-sm animate-pulse">●</span>
-        </div>
-        <ul class="space-y-xs">
-          <li onclick="fillExampleV2({marca:'CHEVROLET',modelo:'ONIX',versao:'PREMIER'},{marca:'BYD',modelo:'DOLPHIN MINI',versao:'GS EV'})" class="flex justify-between items-center py-xs border-b border-outline-variant/10 cursor-pointer hover:bg-surface-container-high rounded px-xs transition-colors">
-            <span class="text-body-md text-primary text-sm">Onix Premier vs Dolphin Mini</span>
-            <span class="material-symbols-outlined text-outline text-[16px]">arrow_forward</span>
-          </li>
-          <li onclick="fillExampleV2({marca:'TOYOTA',modelo:'COROLLA',versao:'ALTIS HV'},{marca:'BYD',modelo:'KING',versao:'GS DM'})" class="flex justify-between items-center py-xs border-b border-outline-variant/10 cursor-pointer hover:bg-surface-container-high rounded px-xs transition-colors">
-            <span class="text-body-md text-primary text-sm">Corolla Hybrid vs BYD King GS</span>
-            <span class="material-symbols-outlined text-outline text-[16px]">arrow_forward</span>
-          </li>
-          <li onclick="fillExampleV2({marca:'VW',modelo:'POLO',versao:'TRACK 1.0 MPI'},{marca:'GWM',modelo:'ORA 03',versao:'BEV58'})" class="flex justify-between items-center py-xs cursor-pointer hover:bg-surface-container-high rounded px-xs transition-colors">
-            <span class="text-body-md text-primary text-sm">Polo Track vs GWM Ora 03</span>
-            <span class="material-symbols-outlined text-outline text-[16px]">arrow_forward</span>
-          </li>
-        </ul>
-      </div>
-
-    </div><!-- /right col -->
-  </div><!-- /grid -->
-</main>
-
-
-<!-- SITE FOOTER -->
-<footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-disclaimer">
-      <strong style="color:#8f9094" id="footer-disclaimer-label">Aviso Legal:</strong> Os resultados apresentados são estimativas baseadas em dados públicos do PBEV INMETRO e preços médios públicos de combustíveis. Valores reais de consumo variam conforme estilo de condução, condições de tráfego, estado do veículo e fatores ambientais. Esta ferramenta tem caráter exclusivamente educacional e de planejamento. A Navitas Core - Soluções Digitais não se responsabiliza por decisões tomadas com base nestas informações.
-      <br>
-      <button onclick="document.getElementById('termsModal').style.display='flex'" class="terms-link" style="margin-top:4px">Termos de Uso completos</button>
-    </div>
-    <div class="footer-brand">
-      <span class="powered-label" id="powered-by">Powered by</span>
-      <span class="powered-name">Navitas Core <span>Soluções Digitais</span></span>
-      <span style="font-size:10px;color:#45474a;margin-top:2px">© 2026 · Todos os direitos reservados</span>
-    </div>
-  </div>
-</footer>
-
-<!-- BOTTOM NAV -->
-<nav class="fixed bottom-0 left-0 w-full z-50 bg-surface-container-low border-t border-outline-variant flex justify-around items-center py-xs px-base">
-  <a href="#" class="flex flex-col items-center justify-center text-tertiary font-bold group">
-    <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">directions_car</span>
-    <span class="font-label-sm text-label-sm" id="nav-simular">Simular</span>
-  </a>
-  <a href="#resultArea" class="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-all group">
-    <span class="material-symbols-outlined">compare_arrows</span>
-    <span class="font-label-sm text-label-sm" id="nav-resultado">Resultado</span>
-  </a>
-  <a href="https://www.gov.br/inmetro/pt-br/assuntos/avaliacao-da-conformidade/programa-brasileiro-de-etiquetagem/tabelas-de-eficiencia-energetica/veiculos-automotivos-pbe-veicular" target="_blank" class="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-all group">
-    <span class="material-symbols-outlined">description</span>
-    <span class="font-label-sm text-label-sm">PBEV</span>
-  </a>
-
-</nav>
-
+<script src="logica.js"></script>
 <script>
-
-// ── BACKEND CONFIG ─────────────────────────────────────────────────────────
+// ── BACKEND ────────────────────────────────────────────────────────────────
 // Com a página aberta em localhost a tela fala com o backend local, para dar
 // para testar uma mudança nos dois lados antes de publicar.
 const EM_DESENVOLVIMENTO = ['localhost', '127.0.0.1'].includes(location.hostname);
 const BACKEND_URL = EM_DESENVOLVIMENTO ? 'http://localhost:3000' : 'https://autocusto-api.vercel.app';
 
-// ── CONFIG ─────────────────────────────────────────────────────────────────
-let lang = 'pt';
+// Link de compartilhamento e ordem das faixas: ver logica.js, que tem teste.
+const L = window.AutoCustoLogica;
 
-// ── HELPERS ────────────────────────────────────────────────────────────────
-// Dicionário completo de traduções da UI
-const UI_TEXTS = {
+const PREFIXOS = ['veiculoA', 'veiculoB', 'veiculoC'];
+const EXEMPLOS = [
+  [{marca:'CHEVROLET', modelo:'ONIX', versao:'PREMIER'}, {marca:'BYD', modelo:'DOLPHIN MINI', versao:'GS EV'}],
+  [{marca:'TOYOTA', modelo:'COROLLA', versao:'ALTIS HV'}, {marca:'BYD', modelo:'KING', versao:'GS DM'}],
+  [{marca:'VW', modelo:'POLO', versao:'TRACK 1.0 MPI'}, {marca:'GWM', modelo:'ORA 03', versao:'BEV58'}],
+];
+
+let lang = 'pt';
+let terceiroVisivel = false;
+let ultimoPedido = null;      // o que foi pedido ao backend, para refazer e para o link
+let ultimoResultado = null;   // a resposta, para o texto do compartilhamento
+let comparacaoAtual = 0;      // a análise da IA só entra se a comparação ainda for a mesma
+
+const el = id => document.getElementById(id);
+
+// ── MEDIÇÃO ────────────────────────────────────────────────────────────────
+// Eventos de uso vão para o Umami, que a página já carrega e não usa cookies.
+// Nada pessoal: o nome do evento, os carros comparados e os km por dia.
+// Se o Umami não carregou (bloqueador de anúncio, por exemplo), nada acontece.
+function medir(evento, dados) {
+  try { if (window.umami) window.umami.track(evento, dados); } catch (e) {}
+}
+
+// ── TEXTOS ─────────────────────────────────────────────────────────────────
+const TEXTOS = {
   pt: {
-    'hero-title': 'Descubra o custo real de qualquer veículo',
-    'hero-sub': 'Compare km/L, custo por km, mensal e anual — lado a lado, com dados oficiais',
-    'lbl-veiculos': 'Veículos para comparar',
-    'lbl-uso': 'Perfil de uso',
-    'form-section-vehicles': 'Seleção de Veículos',
-    'vehicle-hint-text': 'Preencha a <strong style="color:#c6c6ca">MARCA</strong>, <strong style="color:#c6c6ca">MODELO</strong> e <strong style="color:#c6c6ca">VERSÃO</strong> dos veículos a serem comparados',
-    'form-section-params': 'Parâmetros de Uso',
-    'l-vA': 'Veículo A',
-    'l-vB': 'Veículo B',
-    'l-vC': 'Veículo C (opcional)',
-    'l-vA-upper': 'Veículo A',
-    'l-vB-upper': 'Veículo B',
-    'l-vC-upper': 'Veículo C (opcional)',
-    'l-km': 'Km por dia',
-    'l-km-label': 'Km rodados por dia',
-    'l-estado': 'Estado',
-    'btn-label': 'Comparar Agora',
-    'addVehicleBtn': '+ ADICIONAR TERCEIRO VEÍCULO',
-    'sidebar-highlight': 'Destaque Técnico',
-    'sidebar-prices': 'Preços de Referência',
-    'sidebar-examples': 'Compare Agora',
-    'nav-simular': 'Simular',
-    'nav-resultado': 'Resultado',
-    'disc-title': 'Dados para planejamento.',
-    'disc-terms-link': 'Ver termos completos',
-    'footer-terms-link': 'Termos de Uso completos',
-    'powered-by': 'Powered by',
+    'pagina-titulo': 'AutoCusto: quanto custa rodar com cada carro',
+    'titulo': 'Quanto custa rodar com cada carro?',
+    'subtitulo': 'Escolha dois ou três carros e quantos quilômetros você roda por dia. A conta usa o consumo oficial do Inmetro e os preços médios da ANP.',
+    'carro-1': 'Primeiro carro', 'carro-2': 'Segundo carro', 'carro-3': 'Terceiro carro',
+    'marca': 'Marca', 'modelo': 'Modelo', 'versao': 'Versão',
+    'ph-marca': 'Escolha', 'ph-modelo': 'Escolha', 'ph-versao': 'Escolha',
+    'ph-modelo-antes': 'Depois da marca', 'ph-versao-antes': 'Depois do modelo',
+    'adicionar-terceiro': 'Adicionar um terceiro carro', 'remover-terceiro': 'Remover o terceiro carro',
+    'km-pergunta': 'Quantos km você roda por dia?',
+    'ciclo-urbano': 'Até 30 km por dia, a conta usa o consumo na cidade.',
+    'ciclo-misto': 'De 31 a 100 km por dia, a conta usa 70% de cidade e 30% de estrada.',
+    'ciclo-rodoviario': 'Acima de 100 km por dia, a conta usa o consumo na estrada.',
+    'comparar': 'Comparar', 'calculando': 'Calculando...',
+    'prontas': 'Ou veja uma comparação pronta:',
+    'aviso': '<strong>Estimativa para planejamento.</strong> Os valores são calculados com base em fontes oficiais (PBEV INMETRO) em condições padronizadas e podem divergir do uso real. Variações de tráfego, estilo de condução, temperatura e conservação do veículo afetam o consumo efetivo. Não utilize como única base para decisões de compra.',
+    'ver-termos': 'Ver termos de uso', 'termos-completos': 'Termos de uso completos',
+    'placa-titulo': 'Preços usados na conta',
+    'placa-periodo': p => `Média do Brasil na pesquisa da ANP, ${p}`,
+    'gasolina': 'Gasolina', 'etanol': 'Etanol', 'energia': 'Energia',
+    'por-litro': 'por litro', 'por-kwh': 'por kWh',
+    'etanol-compensa': pct => `Etanol a ${pct}% do preço da gasolina. Abaixo de 70%, costuma compensar.`,
+    'etanol-nao-compensa': pct => `Etanol a ${pct}% do preço da gasolina. Acima de 70%, a gasolina costuma compensar.`,
+    'energia-nota': 'Energia: tarifa residencial média da ANEEL, com impostos estimados.',
+    'precos-falha': 'Não deu para carregar os preços agora. A conta usa os mesmos preços, direto do servidor.',
+    'link-pbev': 'Tabelas do PBE Veicular, Inmetro', 'link-anp': 'Pesquisa semanal de preços, ANP',
+    'do-podevcast': 'uma ferramenta do PodEVCast',
+    'rodape-podevcast': 'O AutoCusto é uma ferramenta gratuita do PodEVCast.',
+    'assinatura': 'AutoCusto, uma ferramenta do PodEVCast. Powered by Navitas Core - Soluções Digitais.',
+    'direitos': 'Todos os direitos reservados.',
+    'erro-faltando': qual => `Escolha marca, modelo e versão do ${qual}.`,
+    'erro-km': 'Informe os km por dia, entre 1 e 1000.',
+    'erro-lista': 'Não deu para carregar a lista de carros. Recarregue a página para tentar de novo.',
+    'erro-link': 'Este link aponta para um carro que não está mais na tabela do Inmetro. Escolha os carros de novo.',
+    'ordinal': ['primeiro carro', 'segundo carro', 'terceiro carro'],
+    'cabeca': km => `Custo para rodar ${km} km por dia`,
+    'cabeca-sub': (mes, ano, ciclo) => `${mes} km por mês, ${ano} km por ano. Ciclo da conta: ${ciclo}.`,
+    'mais-economico': 'Mais econômico',
+    'por-mes': 'por mês', 'a-mais': v => `${v} a mais`,
+    'cenario': 'Cenário da conta', 'por-km': 'Por km', 'por-ano': 'Por ano', 'consumo-mes': 'Consumo por mês',
+    'outros': 'Em outros cenários',
+    'barra': (nome, valor) => `${nome}: ${valor} por mês`,
+    'oficial': (cidade, estrada, un, cen) => `Consumo oficial do Inmetro${cen ? ' (' + cen + ')' : ''}: ${cidade} ${un} na cidade e ${estrada} na estrada.`,
+    'oficial-mj': v => `Energia oficial do Inmetro: ${v} MJ/km.`,
+    'autonomia': km => ` Autonomia elétrica de ${km} km.`,
+    'resumo-valor': v => `${v} a menos por ano`,
+    'resumo-texto': (barato, caro) => `com o ${barato}, em relação ao ${caro}.`,
+    'resumo-igual': 'Os carros custam o mesmo para rodar.',
+    'fontes': (precos, periodo, edicao) => `Preços usados: ${precos}. Média do Brasil da ANP${periodo ? ', ' + periodo : ''}. Consumo: tabela PBEV do Inmetro${edicao ? ' de ' + edicao : ''}. Estimativa para planejamento.`,
+    'compartilhar': 'Compartilhar', 'copiar': 'Copiar link', 'copiado': 'Link copiado',
+    'link-manual': 'Copie o link abaixo:',
+    'tipos': { BEV: 'Elétrico', PHEV: 'Híbrido plug-in', HEV: 'Híbrido' },
+    'combustiveis': {},
+    'grupo-idioma': 'Idioma',
   },
   en: {
-    'hero-title': 'Discover the real cost of any vehicle',
-    'hero-sub': 'Compare cost per km, monthly and annual — side by side, with official data',
-    'lbl-veiculos': 'Vehicles to compare',
-    'lbl-uso': 'Usage profile',
-    'form-section-vehicles': 'Vehicle Selection',
-    'vehicle-hint-text': 'Fill in the <strong style="color:#c6c6ca">MAKE</strong>, <strong style="color:#c6c6ca">MODEL</strong> and <strong style="color:#c6c6ca">VERSION</strong> of the vehicles to compare',
-    'form-section-params': 'Usage Parameters',
-    'l-vA': 'Vehicle A',
-    'l-vB': 'Vehicle B',
-    'l-vC': 'Vehicle C (optional)',
-    'l-vA-upper': 'Vehicle A',
-    'l-vB-upper': 'Vehicle B',
-    'l-vC-upper': 'Vehicle C (optional)',
-    'l-km': 'Km per day',
-    'l-km-label': 'Km driven per day',
-    'l-estado': 'State / Country',
-    'btn-label': 'Compare Now',
-    'addVehicleBtn': '+ ADD THIRD VEHICLE',
-    'sidebar-highlight': 'Technical Highlight',
-    'sidebar-prices': 'Reference Prices',
-    'sidebar-examples': 'Compare Now',
-    'nav-simular': 'Simulate',
-    'nav-resultado': 'Result',
-    'disc-title': 'Planning data.',
-    'disc-terms-link': 'View full terms',
-    'footer-terms-link': 'Full Terms of Use',
-    'powered-by': 'Powered by',
-  }
+    'pagina-titulo': 'AutoCusto: what each car costs to run',
+    'titulo': 'What does each car cost to run?',
+    'subtitulo': 'Pick two or three cars and how many kilometres you drive a day. The maths uses official Inmetro consumption figures and ANP average prices in Brazil.',
+    'carro-1': 'First car', 'carro-2': 'Second car', 'carro-3': 'Third car',
+    'marca': 'Make', 'modelo': 'Model', 'versao': 'Version',
+    'ph-marca': 'Choose', 'ph-modelo': 'Choose', 'ph-versao': 'Choose',
+    'ph-modelo-antes': 'After the make', 'ph-versao-antes': 'After the model',
+    'adicionar-terceiro': 'Add a third car', 'remover-terceiro': 'Remove the third car',
+    'km-pergunta': 'How many km do you drive a day?',
+    'ciclo-urbano': 'Up to 30 km a day, the maths uses city consumption.',
+    'ciclo-misto': 'From 31 to 100 km a day, the maths uses 70% city and 30% highway.',
+    'ciclo-rodoviario': 'Above 100 km a day, the maths uses highway consumption.',
+    'comparar': 'Compare', 'calculando': 'Calculating...',
+    'prontas': 'Or open a ready-made comparison:',
+    'aviso': '<strong>Planning estimate.</strong> Values are calculated based on official sources (PBEV INMETRO) under standardised conditions and may differ from real usage. Traffic, driving style, temperature and vehicle condition affect actual consumption. Do not use as the sole basis for purchasing decisions.',
+    'ver-termos': 'View terms of use', 'termos-completos': 'Full terms of use',
+    'placa-titulo': 'Prices used in the maths',
+    'placa-periodo': p => `Brazil average in the ANP survey, ${p}`,
+    'gasolina': 'Gasoline', 'etanol': 'Ethanol', 'energia': 'Electricity',
+    'por-litro': 'per litre', 'por-kwh': 'per kWh',
+    'etanol-compensa': pct => `Ethanol is at ${pct}% of the gasoline price. Below 70%, it usually pays off.`,
+    'etanol-nao-compensa': pct => `Ethanol is at ${pct}% of the gasoline price. Above 70%, gasoline usually pays off.`,
+    'energia-nota': 'Electricity: ANEEL average household tariff, with estimated taxes.',
+    'precos-falha': 'Prices could not be loaded right now. The maths uses the same prices, straight from the server.',
+    'link-pbev': 'PBE Veicular tables, Inmetro', 'link-anp': 'Weekly price survey, ANP',
+    'do-podevcast': 'a PodEVCast tool',
+    'rodape-podevcast': 'AutoCusto is a free tool by PodEVCast.',
+    'assinatura': 'AutoCusto, a PodEVCast tool. Powered by Navitas Core - Soluções Digitais.',
+    'direitos': 'All rights reserved.',
+    'erro-faltando': qual => `Choose make, model and version for the ${qual}.`,
+    'erro-km': 'Enter km per day, between 1 and 1000.',
+    'erro-lista': 'The car list could not be loaded. Reload the page to try again.',
+    'erro-link': 'This link points to a car that is no longer in the Inmetro table. Choose the cars again.',
+    'ordinal': ['first car', 'second car', 'third car'],
+    'cabeca': km => `Cost of driving ${km} km a day`,
+    'cabeca-sub': (mes, ano, ciclo) => `${mes} km a month, ${ano} km a year. Cycle used: ${ciclo}.`,
+    'mais-economico': 'Cheapest to run',
+    'por-mes': 'per month', 'a-mais': v => `${v} more`,
+    'cenario': 'Scenario used', 'por-km': 'Per km', 'por-ano': 'Per year', 'consumo-mes': 'Consumption per month',
+    'outros': 'In other scenarios',
+    'barra': (nome, valor) => `${nome}: ${valor} per month`,
+    'oficial': (cidade, estrada, un, cen) => `Official Inmetro consumption${cen ? ' (' + cen + ')' : ''}: ${cidade} ${un} in the city and ${estrada} on the highway.`,
+    'oficial-mj': v => `Official Inmetro energy use: ${v} MJ/km.`,
+    'autonomia': km => ` Electric range of ${km} km.`,
+    'resumo-valor': v => `${v} less per year`,
+    'resumo-texto': (barato, caro) => `with the ${barato}, compared with the ${caro}.`,
+    'resumo-igual': 'The cars cost the same to run.',
+    'fontes': (precos, periodo, edicao) => `Prices used: ${precos}. ANP Brazil average${periodo ? ', ' + periodo : ''}. Consumption: Inmetro PBEV table${edicao ? ' of ' + edicao : ''}. Planning estimate.`,
+    'compartilhar': 'Share', 'copiar': 'Copy link', 'copiado': 'Link copied',
+    'link-manual': 'Copy the link below:',
+    'tipos': { BEV: 'Electric', PHEV: 'Plug-in hybrid', HEV: 'Hybrid' },
+    'combustiveis': { 'Flex': 'Flex-fuel', 'Gasolina': 'Gasoline', 'Etanol': 'Ethanol', 'Elétrico': 'Electric' },
+    'grupo-idioma': 'Language',
+  },
 };
 
-function setLang(l, btn) {
-  lang = l;
-  document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en';
-
-  // Atualizar botões de idioma
-  ['langPT','langEN'].forEach(id => {
-    const b = document.getElementById(id);
-    if (!b) return;
-    if (id === 'lang' + l.toUpperCase()) {
-      b.style.background = '#4ae176';
-      b.style.color = '#002109';
-    } else {
-      b.style.background = '';
-      b.style.color = '';
-      b.classList.remove('active');
-    }
-  });
-  btn.style.background = '#4ae176';
-  btn.style.color = '#002109';
-
-  // Atualizar todos os textos da UI
-  const t = UI_TEXTS[l];
-  Object.keys(t).forEach(key => {
-    const el = document.getElementById(key);
-    if (!el) return;
-    // Elementos com HTML rico usam innerHTML
-    if (key === 'vehicle-hint-text') { el.innerHTML = t[key]; }
-    else { el.textContent = t[key]; }
-  });
-
-  // Atualizar placeholders
-  const pA = { value: getVeiculo('veiculoA') };
-  const pB = { value: getVeiculo('veiculoB') };
-  const pC = { value: getVeiculo('veiculoC') };
-  const pKm = document.getElementById('kmInput');
-  if (pA) pA.placeholder = l==='pt' ? 'Ex: VW Polo Confortline 2026' : 'Ex: VW Polo Confortline 2026';
-  if (pB) pB.placeholder = l==='pt' ? 'Ex: BYD Dolphin Mini 2026' : 'Ex: BYD Dolphin Mini 2026';
-  if (pC) pC.placeholder = l==='pt' ? 'Ex: Toyota Corolla Hybrid 2025' : 'Ex: Toyota Corolla Hybrid 2025';
-  if (pKm) pKm.placeholder = l==='pt' ? 'Ex: 35' : 'Ex: 35';
-
-  // Traduzir o disclaimer banner completo
-  const discMain = document.getElementById('disc-main-text');
-  if (discMain) {
-    discMain.innerHTML = l === 'pt'
-      ? '<strong id="disc-title">Dados para planejamento.</strong> Os valores são calculados com base em fontes oficiais (PBEV INMETRO) em condições padronizadas e podem divergir do uso real. Variações de tráfego, estilo de condução, temperatura e conservação do veículo afetam o consumo efetivo. Não utilize como única base para decisões de compra.'
-      : '<strong id="disc-title">Planning data.</strong> Values are calculated based on official sources (PBEV INMETRO) under standardised conditions and may differ from real usage. Traffic, driving style, temperature and vehicle condition affect actual consumption. Do not use as the sole basis for purchasing decisions.';
-  }
-
-  // Traduzir o cicloLabel
-  updateCiclo(document.getElementById('kmInput')?.value || 20);
-
-  // Re-aplicar textos com o novo idioma
-  aplicarTextosRegiao();
-
-  // Limpar resultado (idioma mudou, resultado anterior invalido)
-  document.getElementById('resultArea').innerHTML = '';
+function t(chave, ...args) {
+  const v = TEXTOS[lang][chave];
+  return typeof v === 'function' ? v(...args) : v;
 }
 
-
-
-let vehicleCVisible = false;
-
-  function getVeiculo(prefix) {
-    const marca  = (document.getElementById(prefix+'_marca')?.value||'').trim();
-    const modelo = (document.getElementById(prefix+'_modelo')?.value||'').trim();
-    const versao = (document.getElementById(prefix+'_versao')?.value||'').trim();
-    return [marca, modelo, versao].filter(Boolean).join(' ');
-  }
-
-function toggleVehicleC() {
-  vehicleCVisible = !vehicleCVisible;
-  document.getElementById('veiculoCRow').classList.toggle('hidden', !vehicleCVisible);
-  document.getElementById('addVehicleBtn').innerHTML = vehicleCVisible
-    ? '<span class="material-symbols-outlined text-[18px]">remove</span> REMOVER TERCEIRO VEÍCULO'
-    : '<span class="material-symbols-outlined text-[18px] group-hover:rotate-90 transition-transform">add</span> ADICIONAR TERCEIRO VEÍCULO';
-}
-
-// Preenche os selects a partir de valores EXATOS do dataset (pbev.json).
-// Substitui a versão antiga, que fazia split de string e escrevia num campo
-// `_ano` inexistente no DOM — o que lançava TypeError e deixava os botões de
-// exemplo quebrados. Com selects só é possível atribuir opções que existem,
-// então cada exemplo carrega {marca, modelo, versao} conferidos no dataset.
-async function fillExampleV2(veiculoA, veiculoB) {
-  await Promise.all([['veiculoA', veiculoA], ['veiculoB', veiculoB]].map(async ([prefix, v]) => {
-    const selMarca = document.getElementById(`${prefix}_marca`);
-    selMarca.value = v.marca;
-    // Aguarda a cascata popular cada nível antes de selecionar o seguinte,
-    // sem depender de setTimeout.
-    if (!await popularModelos(prefix)) return;
-    document.getElementById(`${prefix}_modelo`).value = v.modelo;
-    if (!await popularVersoes(prefix)) return;
-    document.getElementById(`${prefix}_versao`).value = v.versao;
-  }));
-}
-
-// KM sync
-const kmInput = document.getElementById('kmInput');
-const kmRange = document.getElementById('kmRange');
-const cicloLabel = document.getElementById('cicloLabel');
-function updateCiclo(v) {
-  const n = parseInt(v);
-  let cicloPT, cicloEN;
-  if (n > 100) { cicloPT = 'Rodoviário'; cicloEN = 'Highway'; }
-  else if (n > 30) { cicloPT = 'Misto'; cicloEN = 'Mixed'; }
-  else { cicloPT = 'Urbano'; cicloEN = 'Urban'; }
-  const cicloText = lang === 'en' ? cicloEN : cicloPT;
-  const labelText = lang === 'en' ? 'Cycle' : 'Ciclo';
-  if (cicloLabel) cicloLabel.innerHTML = `${labelText}: <span class="text-tertiary">${cicloText}</span>`;
-}
-kmRange.addEventListener('input', e => { kmInput.value = e.target.value; updateCiclo(e.target.value); });
-kmInput.addEventListener('input', e => { kmRange.value = e.target.value; updateCiclo(e.target.value); });
-updateCiclo(20);
-
-function brl(n) {
-  if (n == null || isNaN(n)) return 'N/D';
-  const sym = 'R$ ';
-  return sym + Number(n).toLocaleString(localeNum(), {minimumFractionDigits:2, maximumFractionDigits:2});
-}
-// Texto que vem de fora (mensagem de erro, análise) entra na página como texto.
+// ── FORMATOS ───────────────────────────────────────────────────────────────
+// Números seguem o idioma da tela, igual ao parágrafo de análise do backend.
+const localeNum = () => lang === 'en' ? 'en-US' : 'pt-BR';
+function num(n, d = 1) { return Number(n).toLocaleString(localeNum(), {minimumFractionDigits: d, maximumFractionDigits: d}); }
+function brl(n) { return (n == null || isNaN(n)) ? 'N/D' : 'R$ ' + num(n, 2); }
+// Texto que vem de fora (nome de carro, mensagem de erro, análise) entra na
+// página como texto, nunca como marcação.
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -702,42 +538,198 @@ function periodoBR(p) {
   const [af, mf, df] = p.fim.split('-');
   return ai === af && mi === mf ? `${Number(di)} a ${Number(df)}/${mf}/${af}` : `${di}/${mi}/${ai} a ${df}/${mf}/${af}`;
 }
-function rodapeFontes(fontes) {
-  const edicao = fontes?.pbev?.edicao;
-  const periodo = periodoBR(fontes?.precos?.combustiveis?.periodo);
-  return lang === 'pt'
-    ? `Dados: PBEV Inmetro${edicao ? ', tabela de ' + edicao : ''} · Preços médios da ANP${periodo ? ' de ' + periodo : ''} · Estimativas para planejamento`
-    : `Data: Inmetro PBEV${edicao ? ', table of ' + edicao : ''} · ANP average prices${periodo ? ' for ' + periodo : ''} · Planning estimates`;
-}
-// Consumo oficial do veículo, como o Inmetro publica. Elétrico que o Inmetro
-// publicou sem km/Le mostra a energia em MJ/km, que foi a base da estimativa.
-function linhaConsumo(v) {
-  const co = v.consumo_oficial;
-  const consumo = co.unidade === 'MJ/km'
-    ? `${num(co.cidade, 2)} MJ/km`
-    : `${num(co.cidade, 1)} ${lang==='pt'?'cidade':'city'} / ${num(co.estrada, 1)} ${lang==='pt'?'estrada':'highway'} ${co.unidade}`;
-  const autonomia = v.autonomia_eletrica_km
-    ? ` · ${num(v.autonomia_eletrica_km, 0)} km ${lang==='pt'?'de autonomia elétrica':'electric range'}` : '';
-  return `${consumo} · ${co.fonte}${autonomia}`;
-}
-function linhaConsumoMes(c) {
-  const base = `${num(c.consumo_mes, 1)} ${c.unidade_consumo}`;
-  return c.consumo_combustivel_mes > 0
-    ? `${base} + ${num(c.consumo_combustivel_mes, 1)} ${c.unidade_combustivel}` : base;
-}
-// Números seguem o idioma da tela, igual ao parágrafo de análise do backend.
-const localeNum = () => lang === 'en' ? 'en-US' : 'pt-BR';
-function num(n, d=1) { return Number(n).toLocaleString(localeNum(), {minimumFractionDigits:d, maximumFractionDigits:d}); }
-function kmFmt(n) { return Number(n).toLocaleString(localeNum(), {minimumFractionDigits:3, maximumFractionDigits:3}); }
 
-// ── CHAMADAS AO BACKEND ────────────────────────────────────────────────────
+// ── IDIOMA ─────────────────────────────────────────────────────────────────
+function aplicarIdioma() {
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  document.title = t('pagina-titulo');
+  el('langPT').setAttribute('aria-pressed', String(lang === 'pt'));
+  el('langEN').setAttribute('aria-pressed', String(lang === 'en'));
+  el('langPT').parentElement.setAttribute('aria-label', t('grupo-idioma'));
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  // Único texto com marcação, e vem do dicionário acima, não de fora.
+  el('disc-main-text').innerHTML = t('aviso');
+  document.querySelectorAll('select[data-ph]').forEach(s => { s.options[0].textContent = t(s.dataset.ph); });
+  el('addVehicleBtn').textContent = t('adicionar-terceiro');
+  if (!el('btnComparar').disabled) el('btn-label').textContent = t('comparar');
+  atualizarCiclo();
+  aplicarPrecos();
+}
+
+function setLang(novo) {
+  if (novo === lang) return;
+  lang = novo;
+  aplicarIdioma();
+  // O resultado traz textos do backend no idioma do pedido: refaz a conta.
+  if (ultimoPedido) executar({ ...ultimoPedido, idioma: lang }, { rolar: false });
+}
+
+// ── KM POR DIA ─────────────────────────────────────────────────────────────
+function atualizarCiclo() {
+  const n = Number(el('kmInput').value);
+  el('cicloLabel').textContent = t(n > 100 ? 'ciclo-rodoviario' : n > 30 ? 'ciclo-misto' : 'ciclo-urbano');
+}
+function definirKm(km) {
+  el('kmInput').value = km;
+  el('kmRange').value = Math.min(km, Number(el('kmRange').max));
+  atualizarCiclo();
+}
+
+// ── TERCEIRO CARRO ─────────────────────────────────────────────────────────
+function mostrarTerceiro(mostrar) {
+  terceiroVisivel = mostrar;
+  el('veiculoCRow').hidden = !mostrar;
+  el('addVehicleBtn').hidden = mostrar;
+  if (!mostrar) {
+    el('veiculoC_marca').value = '';
+    resetarModelo('veiculoC');
+  }
+}
+
+// ── LISTA DE CARROS (seletores em cascata) ─────────────────────────────────
+// A lista vem de pbev.json, pelo backend. Carregada uma vez, serve os três.
+let TAXONOMIA_BR = null;
+let taxonomiaFalhou = false;
+
+async function carregarTaxonomia() {
+  if (TAXONOMIA_BR) return TAXONOMIA_BR;
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/veiculos/taxonomia`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    TAXONOMIA_BR = await res.json();
+  } catch (e) {
+    console.error('Falha ao carregar a lista de carros:', e);
+    TAXONOMIA_BR = {};
+    taxonomiaFalhou = true;
+  }
+  return TAXONOMIA_BR;
+}
+
+// A chave do texto do primeiro item fica no próprio select, para a troca de
+// idioma conseguir reescrevê-lo sem mexer na escolha.
+function popularSelect(selectEl, opcoes, chavePlaceholder) {
+  selectEl.dataset.ph = chavePlaceholder;
+  selectEl.innerHTML = `<option value="">${esc(t(chavePlaceholder))}</option>` +
+    opcoes.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+}
+
+function resetarVersao(prefix) {
+  const sel = el(`${prefix}_versao`);
+  popularSelect(sel, [], 'ph-versao-antes');
+  sel.disabled = true;
+}
+
+function resetarModelo(prefix) {
+  const sel = el(`${prefix}_modelo`);
+  popularSelect(sel, [], 'ph-modelo-antes');
+  sel.disabled = true;
+  resetarVersao(prefix);
+}
+
+// Popula Modelo a partir da Marca já escolhida. Retorna true se habilitou.
+async function popularModelos(prefix) {
+  const taxonomia = await carregarTaxonomia();
+  const marca = el(`${prefix}_marca`).value;
+  resetarVersao(prefix);
+  if (!marca || !taxonomia[marca]) { resetarModelo(prefix); return false; }
+  const sel = el(`${prefix}_modelo`);
+  popularSelect(sel, Object.keys(taxonomia[marca]), 'ph-modelo');
+  sel.disabled = false;
+  return true;
+}
+
+// Popula Versão a partir de Marca e Modelo já escolhidos. Retorna true se habilitou.
+async function popularVersoes(prefix) {
+  const taxonomia = await carregarTaxonomia();
+  const marca = el(`${prefix}_marca`).value;
+  const modelo = el(`${prefix}_modelo`).value;
+  if (!marca || !modelo || !taxonomia[marca]?.[modelo]) { resetarVersao(prefix); return false; }
+  const sel = el(`${prefix}_versao`);
+  popularSelect(sel, taxonomia[marca][modelo], 'ph-versao');
+  sel.disabled = false;
+  // Modelo com uma versão só: já fica escolhida, porque a versão é obrigatória.
+  if (taxonomia[marca][modelo].length === 1) sel.value = taxonomia[marca][modelo][0];
+  return true;
+}
+
+async function popularMarcas(prefix) {
+  const taxonomia = await carregarTaxonomia();
+  popularSelect(el(`${prefix}_marca`), Object.keys(taxonomia), 'ph-marca');
+  resetarModelo(prefix);
+}
+
+function configurarCascata(prefix) {
+  el(`${prefix}_marca`).addEventListener('change', () => popularModelos(prefix));
+  el(`${prefix}_modelo`).addEventListener('change', () => popularVersoes(prefix));
+}
+
+function lerVeiculo(prefix) {
+  const campo = c => el(`${prefix}_${c}`).value.trim();
+  return { marca: campo('marca'), modelo: campo('modelo'), versao: campo('versao') };
+}
+
+// Preenche os seletores com carros exatos da lista. Um select só aceita valor
+// que existe entre as opções, então conferir o valor depois de atribuir diz se
+// o carro ainda está na tabela. Devolve false quando algum não está.
+async function preencherCarros(carros) {
+  // Valor que não existe deixa o select sem nada escolhido: volta ao primeiro item.
+  const escolher = (id, valor) => {
+    const sel = el(id);
+    sel.value = valor;
+    if (sel.value !== valor) { sel.value = ''; return false; }
+    return true;
+  };
+  const achados = await Promise.all(carros.map(async (v, i) => {
+    const prefix = PREFIXOS[i];
+    if (!escolher(`${prefix}_marca`, v.marca) || !await popularModelos(prefix)) return false;
+    if (!escolher(`${prefix}_modelo`, v.modelo) || !await popularVersoes(prefix)) return false;
+    return escolher(`${prefix}_versao`, v.versao);
+  }));
+  return achados.every(Boolean);
+}
+
+// ── PREÇOS DE REFERÊNCIA ───────────────────────────────────────────────────
+// Vêm de /api/precos, o mesmo arquivo que o backend usa na conta.
+let PRECOS = null;
+let precosFalharam = false;
+
+async function carregarPrecos() {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/precos`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    PRECOS = await res.json();
+  } catch (e) {
+    console.error('Falha ao carregar preços de referência:', e);
+    precosFalharam = true;
+  }
+  aplicarPrecos();
+}
+
+function aplicarPrecos() {
+  if (!PRECOS) {
+    if (precosFalharam) el('price4Val').textContent = t('precos-falha');
+    return;
+  }
+  const c = PRECOS.combustiveis, e = PRECOS.energia;
+  el('priceSourceLabel').textContent = t('placa-periodo', periodoBR(c.periodo).replace(/ /g, '\u00A0'));
+  el('price1Val').textContent = brl(c.gasolina);
+  el('price2Val').textContent = brl(c.etanol);
+  el('priceDieselVal').textContent = brl(c.diesel);
+  el('price3Val').textContent = brl(e.kwh);
+  // Regra geral dos 70%. A recomendação de cada flex, no resultado, usa o
+  // consumo do próprio carro.
+  const paridade = c.etanol / c.gasolina;
+  el('price4Val').textContent = t(paridade < 0.7 ? 'etanol-compensa' : 'etanol-nao-compensa', num(paridade * 100, 0));
+}
+
+// ── COMPARAR ───────────────────────────────────────────────────────────────
 // A conta é feita no backend, em código, com os dados do Inmetro e os preços
-// de referência. A tela manda só quais veículos e quantos km por dia: nenhum
+// de referência. A tela manda só quais carros e quantos km por dia: nenhum
 // preço ou consumo sai daqui.
 async function chamarBackend(rota, corpo) {
   const res = await fetch(`${BACKEND_URL}${rota}`, {
     method: 'POST',
-    headers: {'Content-Type':'application/json'},
+    headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(corpo)
   });
   const data = await res.json();
@@ -745,60 +737,71 @@ async function chamarBackend(rota, corpo) {
   return data;
 }
 
-function lerVeiculo(prefix) {
-  const campo = c => document.getElementById(`${prefix}_${c}`)?.value?.trim() || '';
-  return { marca: campo('marca'), modelo: campo('modelo'), versao: campo('versao') };
+function mostrarErroFormulario(mensagem) {
+  const caixa = el('formErro');
+  caixa.textContent = mensagem || '';
+  caixa.hidden = !mensagem;
 }
 
-// Cada comparação ganha um número. A análise da IA chega depois do resultado
-// e só é aplicada se a comparação na tela ainda for a mesma que a pediu.
-let comparacaoAtual = 0;
+function mostrarErroResultado(mensagem) {
+  el('resultArea').innerHTML = `<p class="aviso-erro" role="alert">${esc(mensagem)}</p>`;
+}
 
-// ── RUN ────────────────────────────────────────────────────────────────────
-async function runComparativo() {
-  const km = Number(document.getElementById('kmInput').value);
-  // O terceiro veículo só entra se o usuário começou a preenchê-lo.
-  const prefixos = ['veiculoA','veiculoB']
-    .concat(vehicleCVisible && getVeiculo('veiculoC') ? ['veiculoC'] : []);
+// Lê o formulário, confere e pede a conta.
+function comparar(origem = 'formulario') {
+  mostrarErroFormulario('');
+  if (taxonomiaFalhou) { mostrarErroFormulario(t('erro-lista')); return; }
+  const km = Number(el('kmInput').value);
+  const prefixos = PREFIXOS.slice(0, terceiroVisivel ? 3 : 2);
   const veiculos = prefixos.map(lerVeiculo);
+  // O terceiro carro só entra se a pessoa começou a preenchê-lo.
+  if (terceiroVisivel && !veiculos[2].marca) veiculos.pop();
   // A versão é obrigatória: versões do mesmo modelo têm consumo diferente, e
   // a conta precisa do registro exato do Inmetro.
-  const faltando = prefixos.filter((p, i) => !veiculos[i].marca || !veiculos[i].modelo || !veiculos[i].versao);
-  if (faltando.length) {
-    const nomes = faltando.map(p => p.replace('veiculo','')).join(', ');
-    alert(lang==='pt'
-      ? `Selecione marca, modelo e versão do(s) veículo(s): ${nomes}.`
-      : `Select make, model and version for vehicle(s): ${nomes}.`);
-    return;
-  }
-  if (!(km >= 1 && km <= 1000)) {
-    alert(lang==='pt' ? 'Informe os km por dia, entre 1 e 1000.' : 'Enter km per day, between 1 and 1000.');
-    return;
-  }
+  const faltando = veiculos.findIndex(v => !v.marca || !v.modelo || !v.versao);
+  if (faltando >= 0) { mostrarErroFormulario(t('erro-faltando', t('ordinal')[faltando])); return; }
+  if (!(Number.isInteger(km) && km >= 1 && km <= 1000)) { mostrarErroFormulario(t('erro-km')); return; }
+  executar({ veiculos, km_dia: km, idioma: lang }, { rolar: true, origem });
+}
 
-  const btn = document.getElementById('btnComparar');
-  const out = document.getElementById('resultArea');
+async function executar(pedido, { rolar, origem }) {
+  const btn = el('btnComparar');
+  const out = el('resultArea');
   btn.disabled = true;
-  document.getElementById('btnIcon').className = 'material-symbols-outlined spin';
-  document.getElementById('btn-label').textContent = lang==='pt' ? 'Calculando...' : 'Calculating...';
-
-  const pedido = { veiculos, km_dia: km, idioma: lang };
+  el('btn-label').textContent = t('calculando');
   const numero = ++comparacaoAtual;
 
   try {
     const data = await chamarBackend('/api/comparar', pedido);
+    if (numero !== comparacaoAtual) return;
+    ultimoPedido = pedido;
+    ultimoResultado = data;
     out.innerHTML = render(data);
-    out.scrollIntoView({behavior:'smooth', block:'start'});
+    // O endereço passa a ser o link desta comparação: dá para copiar da barra.
+    history.replaceState(null, '', linkAtual());
+    if (rolar) out.scrollIntoView({behavior: 'smooth', block: 'start'});
     melhorarAnalise(pedido, numero);
-  } catch(e) {
-    out.innerHTML = `<div class="glass-panel p-md rounded-xl border border-red-900/40 bg-red-950/20 text-error flex items-center gap-sm">
-      <span class="material-symbols-outlined">error</span>
-      <span>${esc(e.message)}</span>
-    </div>`;
+    // origem: formulario, pronta (comparação pronta) ou link (link compartilhado).
+    // A troca de idioma refaz a conta e não conta como comparação nova.
+    if (origem) {
+      medir('comparar', {
+        origem,
+        carros: data.comparativo.veiculos.map(v => v.nome).join(' x '),
+        km_dia: pedido.km_dia,
+      });
+    }
+  } catch (e) {
+    if (numero !== comparacaoAtual) return;
+    ultimoPedido = null;
+    ultimoResultado = null;
+    mostrarErroResultado(e.message);
+    if (rolar) out.scrollIntoView({behavior: 'smooth', block: 'start'});
+  } finally {
+    if (numero === comparacaoAtual) {
+      btn.disabled = false;
+      el('btn-label').textContent = t('comparar');
+    }
   }
-  btn.disabled = false;
-  document.getElementById('btnIcon').className = 'material-symbols-outlined';
-  document.getElementById('btn-label').textContent = lang==='pt' ? 'Comparar Agora' : 'Compare Now';
 }
 
 // O resultado já sai com um parágrafo de análise montado pelo backend. Em
@@ -808,340 +811,213 @@ async function runComparativo() {
 async function melhorarAnalise(pedido, numero) {
   try {
     const data = await chamarBackend('/api/analise', pedido);
-    const el = document.getElementById('analiseTexto');
-    if (numero === comparacaoAtual && el && data.origem === 'ia' && data.analise) {
-      el.textContent = data.analise;
+    const alvo = el('analiseTexto');
+    if (numero === comparacaoAtual && alvo && data.origem === 'ia' && data.analise) {
+      alvo.textContent = data.analise;
     }
   } catch (e) { /* fica o parágrafo padrão */ }
 }
 
-// ── RENDER ─────────────────────────────────────────────────────────────────
-function getBest(v) { return v.cenarios.find(c => c.nome === v.cenario_recomendado) || v.cenarios[0]; }
+// ── RESULTADO ──────────────────────────────────────────────────────────────
+function tipoRotulo(v) {
+  const porTipo = t('tipos')[v.tipo];
+  if (porTipo) return porTipo;
+  const combustivel = v.combustivel || '';
+  return t('combustiveis')[combustivel] || combustivel;
+}
+
+function linhaConsumoMes(c) {
+  const base = `${num(c.consumo_mes, 1)} ${c.unidade_consumo}`;
+  return c.consumo_combustivel_mes > 0
+    ? `${base} + ${num(c.consumo_combustivel_mes, 1)} ${c.unidade_combustivel}` : base;
+}
+
+// Consumo oficial do carro, como o Inmetro publica, no cenário da conta.
+// Elétrico publicado sem km/Le mostra a energia em MJ/km, a base da estimativa.
+function linhaOficial(v, cenario, variosCenarios) {
+  const co = v.consumo_oficial;
+  const texto = co.unidade === 'MJ/km'
+    ? t('oficial-mj', num(co.cidade, 2))
+    : t('oficial', num(co.cidade, 1), num(co.estrada, 1), co.unidade, variosCenarios ? cenario.nome.toLowerCase() : '');
+  return texto + (v.autonomia_eletrica_km ? t('autonomia', num(v.autonomia_eletrica_km, 0)) : '');
+}
 
 function render(data) {
   const c = data.comparativo;
   const p = c.parametros;
-  const veiculos = c.veiculos;
-  const usaDiesel = veiculos.some(v => v.cenarios.some(cn => /diesel/i.test(cn.chave || cn.nome)));
-  const bestKms = veiculos.map(v => getBest(v).custo_km);
-  const minKm = Math.min(...bestKms);
-  const winIdx = bestKms.indexOf(minKm);
-  const maxEco = veiculos.reduce((acc, v, i) => {
-    if (i === winIdx) return acc;
-    return Math.max(acc, getBest(v).custo_ano - getBest(veiculos[winIdx]).custo_ano);
-  }, 0);
+  const r = L.montarRanking(c);
+  const ultima = r.linhas.length - 1;
+  const usaDiesel = c.veiculos.some(v => v.cenarios.some(cn => /diesel/i.test(cn.chave || cn.nome)));
 
-  // PARAMS
-  let html = `<div class="space-y-gutter fade-up">
-  <div class="glass-panel p-md rounded-xl">
-    <p class="text-label-sm text-outline-variant uppercase mb-sm">${lang==='pt'?'Parâmetros do cálculo':'Calculation parameters'}</p>
-    <div class="flex flex-wrap gap-xs">
-      <div class="chip-param"><span class="lbl">${lang==='pt'?'Km/dia':'Km/day'}</span><span class="val">${num(p.km_dia,0)} km</span></div>
-      <div class="chip-param"><span class="lbl">${lang==='pt'?'Km/mês':'Km/month'}</span><span class="val">${num(p.km_mes,0)} km</span></div>
-      <div class="chip-param"><span class="lbl">${lang==='pt'?'Km/ano':'Km/year'}</span><span class="val">${num(p.km_ano,0)} km</span></div>
-      <div class="chip-param"><span class="lbl">${lang==='pt'?'Ciclo':'Cycle'}</span><span class="val" style="text-transform:capitalize">${p.ciclo}</span></div>
-      <div class="chip-param"><span class="lbl">${lang==='pt'?'Gasolina':'Gasoline'}</span><span class="val">R$ ${num(p.preco_gasolina,2)}/L</span></div>
-      <div class="chip-param"><span class="lbl">${lang==='pt'?'Etanol':'Ethanol'}</span><span class="val">R$ ${num(p.preco_etanol,2)}/L</span></div>
-      ${usaDiesel?`<div class="chip-param"><span class="lbl">Diesel</span><span class="val">R$ ${num(p.preco_diesel,2)}/L</span></div>`:''}
-      <div class="chip-param"><span class="lbl">${lang==='pt'?'Energia':'Energy'}</span><span class="val">R$ ${num(p.preco_kwh,2)}/kWh</span></div>
-      <div class="chip-param"><span class="lbl">${lang==='pt'?'Etanol/gasolina':'Ethanol/gasoline'}</span><span class="val ${p.etanol_compensa?'green':'red'}">${num(p.paridade_etanol*100,0)}%</span></div>
+  const faixas = r.linhas.map(l => {
+    const v = l.veiculo, cn = l.cenario;
+    const variosCenarios = v.cenarios.length > 1;
+    const cor = !r.vencedor ? 'neutra' : l.posicao === 0 ? 'verde' : l.posicao === ultima ? 'laranja' : 'amarela';
+    return `<li class="faixa-linha faixa-${cor}">
+      <h3 class="carro-nome">${esc(v.nome)}</h3>
+      <p class="carro-tipo">${esc(tipoRotulo(v))}${l.maisEconomico ? ` <span class="selo">${esc(t('mais-economico'))}</span>` : ''}</p>
+      <div class="trilho">
+        <div class="barra" style="--largura:${l.largura}%" role="img" aria-label="${esc(t('barra', v.nome, brl(cn.custo_mes)))}"></div>
+        <p class="preco"><strong>${brl(cn.custo_mes)}</strong> <span>${esc(t('por-mes'))}</span>${l.diferencaMes > 0 ? `<span class="a-mais">${esc(t('a-mais', brl(l.diferencaMes)))}</span>` : ''}</p>
+      </div>
+      <dl class="numeros">
+        ${variosCenarios ? `<div><dt>${esc(t('cenario'))}</dt><dd>${esc(cn.nome)}</dd></div>` : ''}
+        <div><dt>${esc(t('por-km'))}</dt><dd>R$ ${num(cn.custo_km, 3)}</dd></div>
+        <div><dt>${esc(t('por-ano'))}</dt><dd>${brl(cn.custo_ano)}</dd></div>
+        <div><dt>${esc(t('consumo-mes'))}</dt><dd>${esc(linhaConsumoMes(cn))}</dd></div>
+      </dl>
+      ${l.outros.length ? `<ul class="outros">
+        <li>${esc(t('outros'))}</li>
+        ${l.outros.map(o => `<li><span>${esc(o.nome)}</span><span><strong>${brl(o.custo_mes)}</strong> ${esc(t('por-mes'))}</span></li>`).join('')}
+      </ul>` : ''}
+      <p class="oficial">${esc(linhaOficial(v, cn, variosCenarios))}</p>
+      ${v.observacao ? `<p class="observacao">${esc(v.observacao)}</p>` : ''}
+    </li>`;
+  }).join('');
+
+  const resumo = r.vencedor
+    ? `<p class="resumo-valor">${esc(t('resumo-valor', brl(r.economiaAno)))}</p>
+       <p class="resumo-texto">${esc(t('resumo-texto', r.vencedor, r.linhas[ultima].nome))}</p>`
+    : `<p class="resumo-valor">${esc(t('resumo-igual'))}</p>`;
+
+  const precos = [
+    `${t('gasolina').toLowerCase()} ${brl(p.preco_gasolina)}/L`,
+    `${t('etanol').toLowerCase()} ${brl(p.preco_etanol)}/L`,
+    usaDiesel ? `diesel ${brl(p.preco_diesel)}/L` : '',
+    `${t('energia').toLowerCase()} ${brl(p.preco_kwh)}/kWh`,
+  ].filter(Boolean).join(', ');
+  const fontes = t('fontes', precos, periodoBR(data.fontes?.precos?.combustiveis?.periodo), data.fontes?.pbev?.edicao);
+
+  return `<section class="etiqueta">
+    <div class="etiqueta-cabeca">
+      <h2>${esc(t('cabeca', num(p.km_dia, 0)))}</h2>
+      <p>${esc(t('cabeca-sub', num(p.km_mes, 0), num(p.km_ano, 0), String(p.ciclo).toLowerCase()))}</p>
     </div>
-  </div>`;
-
-  // SAVINGS BANNER
-  if (maxEco > 0) {
-    html += `<div class="savings-bar">
-      <span class="material-symbols-outlined text-tertiary text-[28px]">savings</span>
-      <div>
-        <p class="text-label-sm text-tertiary uppercase">${lang==='pt'?'Economia anual com o veículo mais eficiente':'Annual savings with the most efficient vehicle'}</p>
-        <p class="font-data-mono text-tertiary" style="font-size:22px;font-weight:700;letter-spacing:-.02em">${brl(maxEco)}/${lang==='pt'?'ano':'year'}</p>
-        <p class="text-label-sm text-on-surface-variant">${lang==='pt'?'vantagem do':'advantage of'} ${veiculos[winIdx].nome}</p>
+    <ul>${faixas}</ul>
+    <div class="resumo">${resumo}</div>
+    <p class="analise" id="analiseTexto">${esc(data.analise)}</p>
+    <div class="etiqueta-pe">
+      <p class="fontes">${esc(fontes)}</p>
+      <div class="partilha">
+        ${navigator.share ? `<button type="button" class="botao" data-acao="compartilhar">${esc(t('compartilhar'))}</button>` : ''}
+        <button type="button" class="botao ${navigator.share ? 'secundario' : ''}" data-acao="copiar">${esc(t('copiar'))}</button>
       </div>
-    </div>`;
-  }
-
-  // VEHICLES SIDE BY SIDE
-  html += `<div class="grid grid-cols-1 ${veiculos.length===2?'md:grid-cols-2':'md:grid-cols-3'} gap-gutter">`;
-  veiculos.forEach((v, i) => {
-    const isWin = i === winIdx;
-    const bc = getBest(v);
-    const others = v.cenarios.filter(cn => cn.nome !== v.cenario_recomendado);
-
-    html += `<div class="result-card ${isWin?'winner winner-glow':''}">
-      <!-- head -->
-      <div class="px-md py-sm flex items-start gap-xs" style="background:rgba(${isWin?'74,225,118,0.07':'255,255,255,0.02'})">
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-xs mb-xs flex-wrap">
-            <span class="tipo-pill tipo-${v.tipo}">${v.tipo}</span>
-            ${isWin?`<span class="flex items-center gap-xs text-tertiary" style="font-size:11px;font-weight:700;letter-spacing:.04em"><span class="material-symbols-outlined" style="font-size:14px">check_circle</span>${lang==='pt'?'MAIS ECONÔMICO':'MOST EFFICIENT'}</span>`:''}
-          </div>
-          <p class="text-on-surface font-headline-md" style="font-size:15px;line-height:1.3;font-weight:600">${v.nome}${v.ano && !v.nome.includes(v.ano)?' '+v.ano:''}</p>
-          <p class="text-on-surface-variant" style="font-size:11px;margin-top:2px">${linhaConsumo(v)}</p>
-          ${v.observacao?`<p style="font-size:11px;margin-top:4px;color:#e9c46a">${esc(v.observacao)}</p>`:''}
-        </div>
+      <p class="assinatura">${esc(t('assinatura'))}</p>
+      <div class="link-manual" id="linkManual" hidden>
+        <label for="linkManualCampo">${esc(t('link-manual'))}</label>
+        <input id="linkManualCampo" type="text" readonly>
       </div>
-      <!-- best scenario -->
-      <div class="px-md py-sm border-b border-outline-variant/10" style="background:rgba(${isWin?'74,225,118,0.04':'0,0,0,0'})">
-        <div class="flex items-center gap-xs mb-xs">
-          <span class="text-label-sm text-outline-variant uppercase">${bc.nome}</span>
-          <span class="bg-tertiary text-on-tertiary" style="font-size:9px;font-weight:700;padding:1px 7px;border-radius:20px">${lang==='pt'?'recomendado':'recommended'}</span>
-        </div>
-        <div class="font-data-mono ${isWin?'text-tertiary':'text-on-surface'}" style="font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1">
-          <span style="font-size:14px;font-weight:400;color:#8f9094">R$ </span>${kmFmt(bc.custo_km)}<span style="font-size:14px;font-weight:400;color:#8f9094">/km</span>
-        </div>
-        <div class="mt-xs space-y-xs">
-          <div class="flex justify-between text-label-sm">
-            <span class="text-outline-variant">${lang==='pt'?'Mensal':'Monthly'}</span>
-            <span class="font-data-mono text-on-surface">${brl(bc.custo_mes)}</span>
-          </div>
-          <div class="flex justify-between text-label-sm">
-            <span class="text-outline-variant">${lang==='pt'?'Anual':'Annual'}</span>
-            <span class="font-data-mono text-on-surface">${brl(bc.custo_ano)}</span>
-          </div>
-          <div class="flex justify-between text-label-sm">
-            <span class="text-outline-variant">${lang==='pt'?'Consumo/mês':'Consumption/month'}</span>
-            <span class="font-data-mono text-on-surface">${linhaConsumoMes(bc)}</span>
-          </div>
-          ${i>0&&bc.economia_ano_vs_veiculo_a>0
-            ?`<div class="flex items-center gap-xs text-tertiary" style="font-size:12px;font-weight:600;margin-top:4px"><span class="material-symbols-outlined" style="font-size:14px">trending_down</span>${brl(bc.economia_ano_vs_veiculo_a)}/${lang==='pt'?'ano':'year'} ${lang==='pt'?'mais barato que A':'cheaper than A'}</div>`
-            :i>0&&bc.economia_ano_vs_veiculo_a<0
-            ?`<div class="flex items-center gap-xs text-error" style="font-size:12px;font-weight:600;margin-top:4px"><span class="material-symbols-outlined" style="font-size:14px">trending_up</span>${brl(Math.abs(bc.economia_ano_vs_veiculo_a))}/${lang==='pt'?'ano':'year'} ${lang==='pt'?'mais caro que A':'more expensive than A'}</div>`
-            :''}
-        </div>
-      </div>
-      <!-- other scenarios -->
-      ${others.length?`<div class="px-md py-sm space-y-xs">
-        <p class="text-label-sm text-outline-variant uppercase mb-xs">${lang==='pt'?'Outros cenários':'Other scenarios'}</p>
-        ${others.map(o=>`<div class="oth-scenario">
-          <span style="font-size:12px;color:#8f9094">${o.nome}</span>
-          <div class="text-right" style="white-space:nowrap;flex-shrink:0">
-            <div class="font-data-mono text-on-surface" style="font-size:13px">R$ ${kmFmt(o.custo_km)}/km</div>
-            <div style="font-size:11px;color:#8f9094">${brl(o.custo_mes)}/${lang==='pt'?'mês':'month'}</div>
-          </div>
-        </div>`).join('')}
-      </div>`:''}
-    </div>`;
-  });
-  html += `</div>`;
-
-  // ANÁLISE
-  html += `<div class="glass-panel p-md rounded-xl">
-    <div class="flex items-center gap-xs mb-sm">
-      <span class="material-symbols-outlined text-tertiary text-[18px]">psychology</span>
-      <p class="text-label-sm text-outline-variant uppercase">${lang==='pt'?'Análise':'Analysis'}</p>
     </div>
-    <div class="analise-block" id="analiseTexto">${esc(data.analise)}</div>
-    <p class="text-label-sm text-outline-variant mt-sm text-center">${esc(rodapeFontes(data.fontes))}</p>
-  </div>
-  </div>`;
-
-  return html;
+  </section>`;
 }
 
+// ── COMPARTILHAR ───────────────────────────────────────────────────────────
+// O link leva o pedido, não o resultado: quem abre refaz a conta com os
+// preços do dia.
+function linkAtual() {
+  return L.montarLink(location.href, { veiculos: ultimoPedido.veiculos, kmDia: ultimoPedido.km_dia, idioma: lang });
+}
 
-// ── TEXTOS E PREÇOS, BRASIL ────────────────────────────────────────────────
-// O app cobria também a União Europeia, com dados WLTP. A região foi retirada
-// em 23/09/2026: a fonte usada era a VCA, a agência do Reino Unido, e não da
-// UE, e não se achou uma base europeia com a estrutura de marca, modelo e
-// versão que os seletores em cascata exigem. Preferiu-se não ter a região a
-// tê-la com dado que não se sustenta. Ver a nota do projeto no vault.
-const REGIAO = {
-  dataSource: 'PBEV Inmetro',
-  currency: 'R$',
-  // Só os rótulos. Os valores vêm do backend, ver carregarPrecos().
-  price1LabelPT: 'Gasolina', price1LabelEN: 'Gasoline',
-  price2LabelPT: 'Etanol',   price2LabelEN: 'Ethanol',  price2Show: true,
-  price3LabelPT: 'Energia',  price3LabelEN: 'Energy',
-  price4LabelPT: 'Etanol compensa?', price4LabelEN: 'Ethanol worth it?', price4Show: true,
-  techTextPT: 'A <strong class="text-primary">Tabela PBEV INMETRO</strong> reúne dados de consumo, autonomia e emissões de centenas de modelos vendidos no Brasil, incluindo elétricos, híbridos e flex. É a referência usada pelo nosso simulador.',
-  techTextEN: 'The <strong class="text-primary">PBEV table (INMETRO)</strong> covers consumption, range and emissions data for hundreds of models sold in Brazil, including EVs, hybrids and flex-fuel. It is the reference used by our simulator.',
-  disclaimerPT: 'Dados: PBEV INMETRO · Preços médios públicos de combustíveis',
-  disclaimerEN: 'Data: PBEV INMETRO · Average public fuel prices',
-};
-
-// ── PREÇOS DE REFERÊNCIA ───────────────────────────────────────────────────
-// Vêm de /api/precos, o mesmo arquivo que o backend usa na conta. Antes
-// estavam escritos aqui e no backend, em separado, com rótulo "mai/26".
-let PRECOS = null;
-
-async function carregarPrecos() {
+async function compartilhar() {
+  medir('compartilhar');
   try {
-    const res = await fetch(`${BACKEND_URL}/api/precos`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    PRECOS = await res.json();
-  } catch (e) {
-    console.error('Falha ao carregar preços de referência:', e);
-  }
-  aplicarPrecos();
+    await navigator.share({ title: 'AutoCusto', text: L.textoCompartilhar(ultimoResultado.comparativo, lang), url: linkAtual() });
+  } catch (e) { /* a pessoa fechou a janela de compartilhar */ }
 }
 
-function aplicarPrecos() {
-  if (!PRECOS) return;
-  const c = PRECOS.combustiveis, e = PRECOS.energia;
-  const por = (id, texto) => { const el = document.getElementById(id); if (el) el.textContent = texto; };
-  por('priceSourceLabel', 'ANP ' + periodoBR(c.periodo));
-  por('price1Val', `R$ ${num(c.gasolina, 2)}/L`);
-  por('price2Val', `R$ ${num(c.etanol, 2)}/L`);
-  por('priceDieselVal', `R$ ${num(c.diesel, 2)}/L`);
-  por('price3Val', `R$ ${num(e.kwh, 2)}/kWh`);
-  // Regra geral dos 70%. A recomendação de cada flex, no resultado, usa o
-  // consumo do próprio carro.
-  const paridade = c.etanol / c.gasolina;
-  const sim = paridade < 0.7;
-  por('price4Val', `${sim ? '✓ ' + (lang==='pt'?'Sim':'Yes') : '✗ ' + (lang==='pt'?'Não':'No')} (${num(paridade * 100, 0)}%)`);
-}
-
-// ── TAXONOMIA DE VEÍCULOS (seletores em cascata) ────────────────────────────
-// A taxonomia vem de pbev.json, o único conjunto de dados do app desde que a
-// região União Europeia foi retirada, em 23/09/2026.
-let TAXONOMIA_BR = null; // carregada uma vez, reaproveitada nos 3 veículos
-
-async function carregarTaxonomia() {
-  if (TAXONOMIA_BR) return TAXONOMIA_BR;
+async function copiarLink(botao) {
+  medir('copiar-link');
+  const link = linkAtual();
   try {
-    const res = await fetch(`${BACKEND_URL}/api/veiculos/taxonomia`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    TAXONOMIA_BR = await res.json();
+    await navigator.clipboard.writeText(link);
+    botao.textContent = t('copiado');
+    setTimeout(() => { if (botao.isConnected) botao.textContent = t('copiar'); }, 2500);
   } catch (e) {
-    console.error('Falha ao carregar taxonomia de veículos:', e);
-    TAXONOMIA_BR = {}; // evita travar a página; selects de marca ficam vazios
+    // Sem acesso à área de transferência: mostra o link para copiar à mão.
+    el('linkManual').hidden = false;
+    const campo = el('linkManualCampo');
+    campo.value = link;
+    campo.focus();
+    campo.select();
   }
-  return TAXONOMIA_BR;
 }
 
-function popularSelect(selectEl, opcoes, placeholder) {
-  selectEl.innerHTML = `<option value="">${placeholder}</option>` +
-    opcoes.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+// ── TERMOS DE USO ──────────────────────────────────────────────────────────
+function termosAceitos() {
+  try { return localStorage.getItem('autocusto_terms_v1') === '1'; } catch (e) { return false; }
 }
 
-function resetarVersao(prefix) {
-  const selVersao = document.getElementById(`${prefix}_versao`);
-  popularSelect(selVersao, [], 'Selecione o modelo primeiro');
-  selVersao.disabled = true;
+// Quem já aceitou e reabre os termos só precisa de um botão para fechar.
+function abrirTermos() {
+  const aceitos = termosAceitos();
+  el('termosAceite').hidden = aceitos;
+  el('termsCheckbox').checked = false;
+  el('btnAccept').textContent = aceitos ? 'Fechar' : 'Aceitar e continuar';
+  el('btnAccept').disabled = !aceitos;
+  el('termsModal').hidden = false;
+  el('btnAccept').focus();
 }
 
-function resetarModelo(prefix) {
-  const selModelo = document.getElementById(`${prefix}_modelo`);
-  popularSelect(selModelo, [], 'Selecione a marca primeiro');
-  selModelo.disabled = true;
-  resetarVersao(prefix);
+function fecharTermos() {
+  el('termsModal').hidden = true;
+  try { localStorage.setItem('autocusto_terms_v1', '1'); } catch (e) {}
 }
 
-// Popula Modelo a partir da Marca já escolhida. Retorna true se habilitou.
-async function popularModelos(prefix) {
-  const taxonomia = await carregarTaxonomia();
-  const marca = document.getElementById(`${prefix}_marca`).value;
-  resetarVersao(prefix);
-  if (!marca || !taxonomia[marca]) { resetarModelo(prefix); return false; }
-  const selModelo = document.getElementById(`${prefix}_modelo`);
-  popularSelect(selModelo, Object.keys(taxonomia[marca]), 'Selecione o modelo');
-  selModelo.disabled = false;
-  return true;
-}
-
-// Popula Versão a partir de Marca+Modelo já escolhidos. Retorna true se habilitou.
-async function popularVersoes(prefix) {
-  const taxonomia = await carregarTaxonomia();
-  const marca  = document.getElementById(`${prefix}_marca`).value;
-  const modelo = document.getElementById(`${prefix}_modelo`).value;
-  if (!marca || !modelo || !taxonomia[marca]?.[modelo]) { resetarVersao(prefix); return false; }
-  const selVersao = document.getElementById(`${prefix}_versao`);
-  popularSelect(selVersao, taxonomia[marca][modelo], 'Selecione a versão');
-  selVersao.disabled = false;
-  // Modelo com uma versão só: já fica escolhida, porque a versão é obrigatória.
-  if (taxonomia[marca][modelo].length === 1) selVersao.value = taxonomia[marca][modelo][0];
-  return true;
-}
-
-async function popularMarcas(prefix) {
-  const taxonomia = await carregarTaxonomia();
-  popularSelect(document.getElementById(`${prefix}_marca`), Object.keys(taxonomia), 'Selecione a marca');
-}
-
-function configurarCascata(prefix) {
-  document.getElementById(`${prefix}_marca`)
-    .addEventListener('change', () => popularModelos(prefix));
-  document.getElementById(`${prefix}_modelo`)
-    .addEventListener('change', () => popularVersoes(prefix));
-}
-
-// Inicializar os 3 veículos ao carregar a página
-window.addEventListener('DOMContentLoaded', () => {
-  ['veiculoA', 'veiculoB', 'veiculoC'].forEach(prefix => {
-    popularMarcas(prefix);
-    configurarCascata(prefix);
+// ── INÍCIO ─────────────────────────────────────────────────────────────────
+function ligarEventos() {
+  el('langPT').addEventListener('click', () => setLang('pt'));
+  el('langEN').addEventListener('click', () => setLang('en'));
+  el('formComparar').addEventListener('submit', e => { e.preventDefault(); comparar('formulario'); });
+  el('addVehicleBtn').addEventListener('click', () => { mostrarTerceiro(true); el('veiculoC_marca').focus(); });
+  el('removeVehicleBtn').addEventListener('click', () => { mostrarTerceiro(false); el('addVehicleBtn').focus(); });
+  el('kmRange').addEventListener('input', e => { el('kmInput').value = e.target.value; atualizarCiclo(); });
+  el('kmInput').addEventListener('input', e => {
+    el('kmRange').value = Math.min(Number(e.target.value) || 1, Number(el('kmRange').max));
+    atualizarCiclo();
   });
-  aplicarTextosRegiao();
+  PREFIXOS.forEach(configurarCascata);
+
+  document.querySelectorAll('[data-exemplo]').forEach(botao => {
+    botao.addEventListener('click', async () => {
+      mostrarTerceiro(false);
+      if (await preencherCarros(EXEMPLOS[Number(botao.dataset.exemplo)])) comparar('pronta');
+      else mostrarErroFormulario(t(taxonomiaFalhou ? 'erro-lista' : 'erro-link'));
+    });
+  });
+
+  el('resultArea').addEventListener('click', e => {
+    const botao = e.target.closest('[data-acao]');
+    if (!botao || !ultimoPedido) return;
+    if (botao.dataset.acao === 'compartilhar') compartilhar();
+    else copiarLink(botao);
+  });
+
+  document.querySelectorAll('[data-abrir-termos]').forEach(b => b.addEventListener('click', abrirTermos));
+  el('termsCheckbox').addEventListener('change', e => { el('btnAccept').disabled = !e.target.checked; });
+  el('btnAccept').addEventListener('click', fecharTermos);
+}
+
+async function iniciar() {
+  const doLink = L.lerLink(location.search);
+  if (new URLSearchParams(location.search).get('l') === 'en') lang = 'en';
+
+  ligarEventos();
+  aplicarIdioma();
+  if (!termosAceitos()) abrirTermos();
   carregarPrecos();
-});
+  await Promise.all(PREFIXOS.map(popularMarcas));
+  if (taxonomiaFalhou) { mostrarErroFormulario(t('erro-lista')); return; }
 
-function aplicarTextosRegiao() {
-  const r = REGIAO;
-  const l = lang;
-
-  // Badge de fonte
-  const dsLabel = document.getElementById('dataSourceLabel');
-  if (dsLabel) dsLabel.textContent = r.dataSource;
-
-  // Sidebar preços
-  const p1l = document.getElementById('price1Label'); if(p1l) p1l.textContent = l==='pt' ? r.price1LabelPT : r.price1LabelEN;
-  const p2l = document.getElementById('price2Label'); if(p2l) p2l.textContent = l==='pt' ? r.price2LabelPT : r.price2LabelEN;
-  const p2r = document.getElementById('price2Row'); if(p2r) p2r.style.display = r.price2Show ? '' : 'none';
-  const p3l = document.getElementById('price3Label'); if(p3l) p3l.textContent = l==='pt' ? r.price3LabelPT : r.price3LabelEN;
-  const p4l = document.getElementById('price4Label'); if(p4l) p4l.textContent = l==='pt' ? r.price4LabelPT : r.price4LabelEN;
-  aplicarPrecos();
-  const p4r = document.getElementById('price4Row'); if(p4r) p4r.style.display = r.price4Show ? '' : 'none';
-
-  // Destaque técnico
-  const tech = document.getElementById('techHighlightText');
-  if (tech) tech.innerHTML = l==='pt' ? r.techTextPT : r.techTextEN;
-
-  updateStateSelect();
-
-  // Limpar resultado anterior
-  document.getElementById('resultArea').innerHTML = '';
+  // Endereço que já traz uma comparação: preenche os carros e faz a conta.
+  if (doLink) {
+    definirKm(doLink.kmDia);
+    mostrarTerceiro(doLink.veiculos.length === 3);
+    if (await preencherCarros(doLink.veiculos)) comparar('link');
+    else mostrarErroFormulario(t('erro-link'));
+  }
 }
 
-function updateStateSelect() {
-  const sel = document.getElementById('estado');
-  if (!sel) return;
-  sel.innerHTML = `
-      <option value="">Média nacional</option>
-      <option value="SP">São Paulo</option>
-      <option value="RJ">Rio de Janeiro</option>
-      <option value="MG">Minas Gerais</option>
-      <option value="RS">Rio Grande do Sul</option>
-      <option value="PR">Paraná</option>
-      <option value="SC">Santa Catarina</option>
-      <option value="BA">Bahia</option>
-      <option value="GO">Goiás</option>
-      <option value="DF">Distrito Federal</option>
-      <option value="CE">Ceará</option>
-      <option value="PE">Pernambuco</option>
-      <option value="AM">Amazonas</option>
-    `;
-}
-
-// Atualizar setLang para também atualizar textos de região
-const _origSetLang = setLang;
-
-// ── TERMS ─────────────────────────────────────────────────────────────────
-function acceptTerms() {
-  document.getElementById('termsModal').style.display = 'none';
-  try { localStorage.setItem('autocusto_terms_v1', '1'); } catch(e) {}
-}
-
-(function checkTerms() {
-  try {
-    if (localStorage.getItem('autocusto_terms_v1') === '1') {
-      document.getElementById('termsModal').style.display = 'none';
-    }
-  } catch(e) {}
-})();
-
+iniciar();
 </script>
 </body>
 </html>
-
-
-
