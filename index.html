@@ -411,24 +411,28 @@ body{min-height:max(884px,100dvh)}
       <div class="bg-surface-container-low p-md border border-outline-variant/30 rounded-xl">
         <div class="flex items-center justify-between mb-sm">
           <span class="text-label-sm text-outline-variant uppercase" id="sidebar-prices">Preços de Referência</span>
-          <span class="text-tertiary font-data-mono text-label-sm" id="priceSourceLabel">2026</span>
+          <span class="text-tertiary font-data-mono text-label-sm" id="priceSourceLabel"></span>
         </div>
         <ul class="space-y-xs" id="pricesList">
           <li class="flex justify-between items-center py-xs border-b border-outline-variant/10">
             <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-outline-variant">local_gas_station</span><span class="text-body-md text-primary" id="price1Label">Gasolina</span></div>
-            <span class="font-data-mono text-tertiary text-label-sm" id="price1Val">R$ 6,65/L</span>
+            <span class="font-data-mono text-tertiary text-label-sm" id="price1Val">...</span>
           </li>
           <li class="flex justify-between items-center py-xs border-b border-outline-variant/10" id="price2Row">
             <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-outline-variant">local_gas_station</span><span class="text-body-md text-primary" id="price2Label">Etanol</span></div>
-            <span class="font-data-mono text-tertiary text-label-sm" id="price2Val">R$ 4,44/L</span>
+            <span class="font-data-mono text-tertiary text-label-sm" id="price2Val">...</span>
+          </li>
+          <li class="flex justify-between items-center py-xs border-b border-outline-variant/10">
+            <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-outline-variant">local_gas_station</span><span class="text-body-md text-primary" id="priceDieselLabel">Diesel S10</span></div>
+            <span class="font-data-mono text-tertiary text-label-sm" id="priceDieselVal">...</span>
           </li>
           <li class="flex justify-between items-center py-xs border-b border-outline-variant/10">
             <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-outline-variant">bolt</span><span class="text-body-md text-primary" id="price3Label">Energia</span></div>
-            <span class="font-data-mono text-tertiary text-label-sm" id="price3Val">R$ 0,75/kWh</span>
+            <span class="font-data-mono text-tertiary text-label-sm" id="price3Val">...</span>
           </li>
           <li class="flex justify-between items-center py-xs" id="price4Row">
             <div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[16px] text-tertiary">check_circle</span><span class="text-body-md text-primary" id="price4Label">Etanol compensa?</span></div>
-            <span class="font-data-mono text-tertiary text-label-sm" id="price4Val">✓ Sim</span>
+            <span class="font-data-mono text-tertiary text-label-sm" id="price4Val">...</span>
           </li>
         </ul>
       </div>
@@ -496,10 +500,10 @@ body{min-height:max(884px,100dvh)}
 <script>
 
 // ── BACKEND CONFIG ─────────────────────────────────────────────────────────
-// Modo 1 (produção): defina BACKEND_URL com a URL do seu backend no Vercel/Render
-// Modo 2 (standalone): deixe vazio ('') e use a API Key diretamente no painel ⚙
-const BACKEND_URL = 'https://autocusto-api.vercel.app'; // Backend ativo
-const USE_BACKEND = BACKEND_URL !== '';
+// Com a página aberta em localhost a tela fala com o backend local, para dar
+// para testar uma mudança nos dois lados antes de publicar.
+const EM_DESENVOLVIMENTO = ['localhost', '127.0.0.1'].includes(location.hostname);
+const BACKEND_URL = EM_DESENVOLVIMENTO ? 'http://localhost:3000' : 'https://autocusto-api.vercel.app';
 
 // ── CONFIG ─────────────────────────────────────────────────────────────────
 let lang = 'pt';
@@ -683,103 +687,132 @@ updateCiclo(20);
 function brl(n) {
   if (n == null || isNaN(n)) return 'N/D';
   const sym = 'R$ ';
-  return sym + Number(n).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  return sym + Number(n).toLocaleString(localeNum(), {minimumFractionDigits:2, maximumFractionDigits:2});
 }
-function num(n, d=1) { return Number(n).toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d}); }
-function kmFmt(n) { return Number(n).toLocaleString('pt-BR', {minimumFractionDigits:3, maximumFractionDigits:3}); }
-
-// ── API CALL ───────────────────────────────────────────────────────────────
-async function callGemini(msg) {
-  // MODO BACKEND (Vercel/Render) — API Key protegida no servidor
-  if (USE_BACKEND) {
-    const res = await fetch(`${BACKEND_URL}/api/comparar`, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({
-        mensagem: msg,
-        veiculos: [
-          { marca: document.getElementById('veiculoA_marca')?.value?.trim(), modelo: document.getElementById('veiculoA_modelo')?.value?.trim(), versao: document.getElementById('veiculoA_versao')?.value?.trim() },
-          { marca: document.getElementById('veiculoB_marca')?.value?.trim(), modelo: document.getElementById('veiculoB_modelo')?.value?.trim(), versao: document.getElementById('veiculoB_versao')?.value?.trim() },
-          ...(vehicleCVisible ? [{ marca: document.getElementById('veiculoC_marca')?.value?.trim(), modelo: document.getElementById('veiculoC_modelo')?.value?.trim(), versao: document.getElementById('veiculoC_versao')?.value?.trim() }] : [])
-        ].filter(v => v.marca && v.modelo),
-        regiao: 'BR'
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    return data;
-  }
-
-  // Modo standalone desativado — usando backend
-  throw new Error('Backend não configurado. Contacte o administrador.');
+// Texto que vem de fora (mensagem de erro, análise) entra na página como texto.
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+// '2026-12-13' e '2026-12-19' viram '13 a 19/12/2026'. Em inglês ficam as
+// duas datas no formato ISO, como no parágrafo de análise.
+function periodoBR(p) {
+  if (!p || !p.inicio || !p.fim) return '';
+  if (lang === 'en') return `${p.inicio} to ${p.fim}`;
+  const [ai, mi, di] = p.inicio.split('-');
+  const [af, mf, df] = p.fim.split('-');
+  return ai === af && mi === mf ? `${Number(di)} a ${Number(df)}/${mf}/${af}` : `${di}/${mi}/${ai} a ${df}/${mf}/${af}`;
+}
+function rodapeFontes(fontes) {
+  const edicao = fontes?.pbev?.edicao;
+  const periodo = periodoBR(fontes?.precos?.combustiveis?.periodo);
+  return lang === 'pt'
+    ? `Dados: PBEV Inmetro${edicao ? ', tabela de ' + edicao : ''} · Preços médios da ANP${periodo ? ' de ' + periodo : ''} · Estimativas para planejamento`
+    : `Data: Inmetro PBEV${edicao ? ', table of ' + edicao : ''} · ANP average prices${periodo ? ' for ' + periodo : ''} · Planning estimates`;
+}
+// Consumo oficial do veículo, como o Inmetro publica. Elétrico que o Inmetro
+// publicou sem km/Le mostra a energia em MJ/km, que foi a base da estimativa.
+function linhaConsumo(v) {
+  const co = v.consumo_oficial;
+  const consumo = co.unidade === 'MJ/km'
+    ? `${num(co.cidade, 2)} MJ/km`
+    : `${num(co.cidade, 1)} ${lang==='pt'?'cidade':'city'} / ${num(co.estrada, 1)} ${lang==='pt'?'estrada':'highway'} ${co.unidade}`;
+  const autonomia = v.autonomia_eletrica_km
+    ? ` · ${num(v.autonomia_eletrica_km, 0)} km ${lang==='pt'?'de autonomia elétrica':'electric range'}` : '';
+  return `${consumo} · ${co.fonte}${autonomia}`;
+}
+function linhaConsumoMes(c) {
+  const base = `${num(c.consumo_mes, 1)} ${c.unidade_consumo}`;
+  return c.consumo_combustivel_mes > 0
+    ? `${base} + ${num(c.consumo_combustivel_mes, 1)} ${c.unidade_combustivel}` : base;
+}
+// Números seguem o idioma da tela, igual ao parágrafo de análise do backend.
+const localeNum = () => lang === 'en' ? 'en-US' : 'pt-BR';
+function num(n, d=1) { return Number(n).toLocaleString(localeNum(), {minimumFractionDigits:d, maximumFractionDigits:d}); }
+function kmFmt(n) { return Number(n).toLocaleString(localeNum(), {minimumFractionDigits:3, maximumFractionDigits:3}); }
+
+// ── CHAMADAS AO BACKEND ────────────────────────────────────────────────────
+// A conta é feita no backend, em código, com os dados do Inmetro e os preços
+// de referência. A tela manda só quais veículos e quantos km por dia: nenhum
+// preço ou consumo sai daqui.
+async function chamarBackend(rota, corpo) {
+  const res = await fetch(`${BACKEND_URL}${rota}`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(corpo)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+function lerVeiculo(prefix) {
+  const campo = c => document.getElementById(`${prefix}_${c}`)?.value?.trim() || '';
+  return { marca: campo('marca'), modelo: campo('modelo'), versao: campo('versao') };
+}
+
+// Cada comparação ganha um número. A análise da IA chega depois do resultado
+// e só é aplicada se a comparação na tela ainda for a mesma que a pediu.
+let comparacaoAtual = 0;
 
 // ── RUN ────────────────────────────────────────────────────────────────────
 async function runComparativo() {
-  const vA = getVeiculo('veiculoA');
-  const vB = getVeiculo('veiculoB');
-  const vC = getVeiculo('veiculoC');
-  const km = document.getElementById('kmInput').value.trim();
-  const estado = '';
-  if (!vA || !vB || !km) {
-    alert(lang==='pt'?'Preencha ao menos Veículo A, Veículo B e Km por dia.':'Fill in Vehicle A, Vehicle B and Km per day.');
-    return;
-  }
-  // Com selects em cascata, marca preenchida e modelo vazio ainda produz uma
-  // string não-vazia em getVeiculo(); exige marca E modelo explicitamente.
-  const incompleto = p => {
-    const marca  = document.getElementById(p+'_marca')?.value || '';
-    const modelo = document.getElementById(p+'_modelo')?.value || '';
-    return !marca || !modelo;
-  };
-  const faltando = ['veiculoA','veiculoB']
-    .concat(vehicleCVisible && vC ? ['veiculoC'] : [])
-    .filter(incompleto);
+  const km = Number(document.getElementById('kmInput').value);
+  // O terceiro veículo só entra se o usuário começou a preenchê-lo.
+  const prefixos = ['veiculoA','veiculoB']
+    .concat(vehicleCVisible && getVeiculo('veiculoC') ? ['veiculoC'] : []);
+  const veiculos = prefixos.map(lerVeiculo);
+  // A versão é obrigatória: versões do mesmo modelo têm consumo diferente, e
+  // a conta precisa do registro exato do Inmetro.
+  const faltando = prefixos.filter((p, i) => !veiculos[i].marca || !veiculos[i].modelo || !veiculos[i].versao);
   if (faltando.length) {
     const nomes = faltando.map(p => p.replace('veiculo','')).join(', ');
     alert(lang==='pt'
-      ? `Selecione Marca e Modelo do(s) veículo(s): ${nomes}.`
-      : `Select Brand and Model for vehicle(s): ${nomes}.`);
+      ? `Selecione marca, modelo e versão do(s) veículo(s): ${nomes}.`
+      : `Select make, model and version for vehicle(s): ${nomes}.`);
     return;
   }
+  if (!(km >= 1 && km <= 1000)) {
+    alert(lang==='pt' ? 'Informe os km por dia, entre 1 e 1000.' : 'Enter km per day, between 1 and 1000.');
+    return;
+  }
+
   const btn = document.getElementById('btnComparar');
   const out = document.getElementById('resultArea');
   btn.disabled = true;
   document.getElementById('btnIcon').className = 'material-symbols-outlined spin';
-  document.getElementById('btn-label').textContent = lang==='pt' ? 'Consultando dados...' : 'Fetching data...';
+  document.getElementById('btn-label').textContent = lang==='pt' ? 'Calculando...' : 'Calculating...';
 
-  out.innerHTML = `<div class="glass-panel p-md rounded-xl flex items-center gap-sm text-on-surface-variant">
-    <span class="material-symbols-outlined spin text-tertiary">autorenew</span>
-    <span>${lang==='pt'?'Consultando dados e calculando custos...':'Fetching data and calculating costs...'}</span>
-  </div>`;
-
-  const regionLabel = lang==='pt' ? 'Brasil' : 'Brazil';
-  const estadoLabel = estado ? (lang==='pt' ? ' no estado ' : ' in state ') + estado : '';
-  const precos = 'PRICES BR: gas R$6.65/L, eth R$4.44/L, elec R$0.75/kWh';
-  const fonte = 'SOURCE: PBEV 2026 INMETRO. Units: km/L.';
-
-  // Instrução de idioma EXPLÍCITA
-  const langInstruction = lang === 'pt'
-    ? 'LANG:PT'
-    : 'LANG:EN';
-
-  const msg = lang === 'pt'
-    ? `${langInstruction}\nREGIÃO: ${regionLabel}\n${fonte}\n${precos}\n\nCompare os veículos abaixo com ${km} km por dia${estadoLabel}:\nVeículo A: ${vA}\nVeículo B: ${vB}${vC?'\nVeículo C: '+vC:''}\nUse obrigatoriamente a Tabela PBEV INMETRO como fonte primária.`
-    : `${langInstruction}\nREGION: ${regionLabel}\n${fonte}\n${precos}\n\nCompare the vehicles below with ${km} km per day${estadoLabel}:\nVehicle A: ${vA}\nVehicle B: ${vB}${vC?'\nVehicle C: '+vC:''}\nMandatorily use the PBEV 2026 table (INMETRO) as the primary consumption source.`;
+  const pedido = { veiculos, km_dia: km, idioma: lang };
+  const numero = ++comparacaoAtual;
 
   try {
-    const data = await callGemini(msg);
+    const data = await chamarBackend('/api/comparar', pedido);
     out.innerHTML = render(data);
     out.scrollIntoView({behavior:'smooth', block:'start'});
+    melhorarAnalise(pedido, numero);
   } catch(e) {
     out.innerHTML = `<div class="glass-panel p-md rounded-xl border border-red-900/40 bg-red-950/20 text-error flex items-center gap-sm">
       <span class="material-symbols-outlined">error</span>
-      <span>${e.message}</span>
+      <span>${esc(e.message)}</span>
     </div>`;
   }
   btn.disabled = false;
   document.getElementById('btnIcon').className = 'material-symbols-outlined';
   document.getElementById('btn-label').textContent = lang==='pt' ? 'Comparar Agora' : 'Compare Now';
+}
+
+// O resultado já sai com um parágrafo de análise montado pelo backend. Em
+// segundo plano, a IA tenta reescrevê-lo. Se demorar, falhar ou devolver texto
+// com número que não está no resultado, o backend responde com o parágrafo
+// padrão e nada muda na tela.
+async function melhorarAnalise(pedido, numero) {
+  try {
+    const data = await chamarBackend('/api/analise', pedido);
+    const el = document.getElementById('analiseTexto');
+    if (numero === comparacaoAtual && el && data.origem === 'ia' && data.analise) {
+      el.textContent = data.analise;
+    }
+  } catch (e) { /* fica o parágrafo padrão */ }
 }
 
 // ── RENDER ─────────────────────────────────────────────────────────────────
@@ -789,6 +822,7 @@ function render(data) {
   const c = data.comparativo;
   const p = c.parametros;
   const veiculos = c.veiculos;
+  const usaDiesel = veiculos.some(v => v.cenarios.some(cn => /diesel/i.test(cn.chave || cn.nome)));
   const bestKms = veiculos.map(v => getBest(v).custo_km);
   const minKm = Math.min(...bestKms);
   const winIdx = bestKms.indexOf(minKm);
@@ -800,16 +834,17 @@ function render(data) {
   // PARAMS
   let html = `<div class="space-y-gutter fade-up">
   <div class="glass-panel p-md rounded-xl">
-    <p class="text-label-sm text-outline-variant uppercase mb-sm">Parâmetros do Cálculo</p>
+    <p class="text-label-sm text-outline-variant uppercase mb-sm">${lang==='pt'?'Parâmetros do cálculo':'Calculation parameters'}</p>
     <div class="flex flex-wrap gap-xs">
-      <div class="chip-param"><span class="lbl">Km/dia</span><span class="val">${num(p.km_dia,0)} km</span></div>
-      <div class="chip-param"><span class="lbl">Km/mês</span><span class="val">${num(p.km_mes,0)} km</span></div>
-      <div class="chip-param"><span class="lbl">Km/ano</span><span class="val">${num(p.km_ano,0)} km</span></div>
-      <div class="chip-param"><span class="lbl">Ciclo</span><span class="val" style="text-transform:capitalize">${p.ciclo}</span></div>
-      <div class="chip-param"><span class="lbl">Gasolina</span><span class="val">R$ ${num(p.preco_gasolina)}/L</span></div>
-      <div class="chip-param"><span class="lbl">Etanol</span><span class="val">R$ ${num(p.preco_etanol)}/L</span></div>
-      <div class="chip-param"><span class="lbl">Energia</span><span class="val">R$ ${num(p.preco_kwh)}/kWh</span></div>
-      <div class="chip-param"><span class="lbl">Etanol compensa?</span><span class="val ${p.etanol_compensa?'green':'red'}">${p.etanol_compensa?'✓ Sim':'✗ Não'}</span></div>
+      <div class="chip-param"><span class="lbl">${lang==='pt'?'Km/dia':'Km/day'}</span><span class="val">${num(p.km_dia,0)} km</span></div>
+      <div class="chip-param"><span class="lbl">${lang==='pt'?'Km/mês':'Km/month'}</span><span class="val">${num(p.km_mes,0)} km</span></div>
+      <div class="chip-param"><span class="lbl">${lang==='pt'?'Km/ano':'Km/year'}</span><span class="val">${num(p.km_ano,0)} km</span></div>
+      <div class="chip-param"><span class="lbl">${lang==='pt'?'Ciclo':'Cycle'}</span><span class="val" style="text-transform:capitalize">${p.ciclo}</span></div>
+      <div class="chip-param"><span class="lbl">${lang==='pt'?'Gasolina':'Gasoline'}</span><span class="val">R$ ${num(p.preco_gasolina,2)}/L</span></div>
+      <div class="chip-param"><span class="lbl">${lang==='pt'?'Etanol':'Ethanol'}</span><span class="val">R$ ${num(p.preco_etanol,2)}/L</span></div>
+      ${usaDiesel?`<div class="chip-param"><span class="lbl">Diesel</span><span class="val">R$ ${num(p.preco_diesel,2)}/L</span></div>`:''}
+      <div class="chip-param"><span class="lbl">${lang==='pt'?'Energia':'Energy'}</span><span class="val">R$ ${num(p.preco_kwh,2)}/kWh</span></div>
+      <div class="chip-param"><span class="lbl">${lang==='pt'?'Etanol/gasolina':'Ethanol/gasoline'}</span><span class="val ${p.etanol_compensa?'green':'red'}">${num(p.paridade_etanol*100,0)}%</span></div>
     </div>
   </div>`;
 
@@ -818,8 +853,8 @@ function render(data) {
     html += `<div class="savings-bar">
       <span class="material-symbols-outlined text-tertiary text-[28px]">savings</span>
       <div>
-        <p class="text-label-sm text-tertiary uppercase">${lang==='pt'?'Economia anual com o veículo mais eficiente':'Annual savings — most efficient vehicle'}</p>
-        <p class="font-data-mono text-tertiary" style="font-size:22px;font-weight:700;letter-spacing:-.02em">${brl(maxEco)}/ano</p>
+        <p class="text-label-sm text-tertiary uppercase">${lang==='pt'?'Economia anual com o veículo mais eficiente':'Annual savings with the most efficient vehicle'}</p>
+        <p class="font-data-mono text-tertiary" style="font-size:22px;font-weight:700;letter-spacing:-.02em">${brl(maxEco)}/${lang==='pt'?'ano':'year'}</p>
         <p class="text-label-sm text-on-surface-variant">${lang==='pt'?'vantagem do':'advantage of'} ${veiculos[winIdx].nome}</p>
       </div>
     </div>`;
@@ -841,7 +876,8 @@ function render(data) {
             ${isWin?`<span class="flex items-center gap-xs text-tertiary" style="font-size:11px;font-weight:700;letter-spacing:.04em"><span class="material-symbols-outlined" style="font-size:14px">check_circle</span>${lang==='pt'?'MAIS ECONÔMICO':'MOST EFFICIENT'}</span>`:''}
           </div>
           <p class="text-on-surface font-headline-md" style="font-size:15px;line-height:1.3;font-weight:600">${v.nome}${v.ano && !v.nome.includes(v.ano)?' '+v.ano:''}</p>
-          <p class="text-on-surface-variant" style="font-size:11px;margin-top:2px">${num(v.consumo_oficial.cidade,1)} ${v.consumo_oficial.unidade} ${lang==='pt'?'cidade':'city'} · ${v.consumo_oficial.fonte}${v.autonomia_eletrica_km?' · '+v.autonomia_eletrica_km+' km elétrico':''}</p>
+          <p class="text-on-surface-variant" style="font-size:11px;margin-top:2px">${linhaConsumo(v)}</p>
+          ${v.observacao?`<p style="font-size:11px;margin-top:4px;color:#e9c46a">${esc(v.observacao)}</p>`:''}
         </div>
       </div>
       <!-- best scenario -->
@@ -851,7 +887,7 @@ function render(data) {
           <span class="bg-tertiary text-on-tertiary" style="font-size:9px;font-weight:700;padding:1px 7px;border-radius:20px">${lang==='pt'?'recomendado':'recommended'}</span>
         </div>
         <div class="font-data-mono ${isWin?'text-tertiary':'text-on-surface'}" style="font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1">
-          ${kmFmt(bc.custo_km)}<span style="font-size:14px;font-weight:400;color:#8f9094">/km</span>
+          <span style="font-size:14px;font-weight:400;color:#8f9094">R$ </span>${kmFmt(bc.custo_km)}<span style="font-size:14px;font-weight:400;color:#8f9094">/km</span>
         </div>
         <div class="mt-xs space-y-xs">
           <div class="flex justify-between text-label-sm">
@@ -864,12 +900,12 @@ function render(data) {
           </div>
           <div class="flex justify-between text-label-sm">
             <span class="text-outline-variant">${lang==='pt'?'Consumo/mês':'Consumption/month'}</span>
-            <span class="font-data-mono text-on-surface">${num(bc.consumo_mes,1)} ${bc.unidade_consumo}</span>
+            <span class="font-data-mono text-on-surface">${linhaConsumoMes(bc)}</span>
           </div>
           ${i>0&&bc.economia_ano_vs_veiculo_a>0
-            ?`<div class="flex items-center gap-xs text-tertiary" style="font-size:12px;font-weight:600;margin-top:4px"><span class="material-symbols-outlined" style="font-size:14px">trending_down</span>${brl(bc.economia_ano_vs_veiculo_a)}/ano ${lang==='pt'?'mais barato que A':'cheaper than A'}</div>`
+            ?`<div class="flex items-center gap-xs text-tertiary" style="font-size:12px;font-weight:600;margin-top:4px"><span class="material-symbols-outlined" style="font-size:14px">trending_down</span>${brl(bc.economia_ano_vs_veiculo_a)}/${lang==='pt'?'ano':'year'} ${lang==='pt'?'mais barato que A':'cheaper than A'}</div>`
             :i>0&&bc.economia_ano_vs_veiculo_a<0
-            ?`<div class="flex items-center gap-xs text-error" style="font-size:12px;font-weight:600;margin-top:4px"><span class="material-symbols-outlined" style="font-size:14px">trending_up</span>${brl(Math.abs(bc.economia_ano_vs_veiculo_a))}/ano ${lang==='pt'?'mais caro que A':'more expensive than A'}</div>`
+            ?`<div class="flex items-center gap-xs text-error" style="font-size:12px;font-weight:600;margin-top:4px"><span class="material-symbols-outlined" style="font-size:14px">trending_up</span>${brl(Math.abs(bc.economia_ano_vs_veiculo_a))}/${lang==='pt'?'ano':'year'} ${lang==='pt'?'mais caro que A':'more expensive than A'}</div>`
             :''}
         </div>
       </div>
@@ -878,9 +914,9 @@ function render(data) {
         <p class="text-label-sm text-outline-variant uppercase mb-xs">${lang==='pt'?'Outros cenários':'Other scenarios'}</p>
         ${others.map(o=>`<div class="oth-scenario">
           <span style="font-size:12px;color:#8f9094">${o.nome}</span>
-          <div class="text-right">
-            <div class="font-data-mono text-on-surface" style="font-size:13px">${kmFmt(o.custo_km)}/km</div>
-            <div style="font-size:11px;color:#8f9094">${brl(o.custo_mes)}/mês</div>
+          <div class="text-right" style="white-space:nowrap;flex-shrink:0">
+            <div class="font-data-mono text-on-surface" style="font-size:13px">R$ ${kmFmt(o.custo_km)}/km</div>
+            <div style="font-size:11px;color:#8f9094">${brl(o.custo_mes)}/${lang==='pt'?'mês':'month'}</div>
           </div>
         </div>`).join('')}
       </div>`:''}
@@ -894,8 +930,8 @@ function render(data) {
       <span class="material-symbols-outlined text-tertiary text-[18px]">psychology</span>
       <p class="text-label-sm text-outline-variant uppercase">${lang==='pt'?'Análise':'Analysis'}</p>
     </div>
-    <div class="analise-block">${data.analise || data.comparativo?.analise || "—"}</div>
-    <p class="text-label-sm text-outline-variant mt-sm text-center">Dados: PBEV INMETRO · Preços médios públicos de combustíveis · Estimativas para planejamento</p>
+    <div class="analise-block" id="analiseTexto">${esc(data.analise)}</div>
+    <p class="text-label-sm text-outline-variant mt-sm text-center">${esc(rodapeFontes(data.fontes))}</p>
   </div>
   </div>`;
 
@@ -911,17 +947,49 @@ function render(data) {
 // tê-la com dado que não se sustenta. Ver a nota do projeto no vault.
 const REGIAO = {
   dataSource: 'PBEV Inmetro',
-  priceSource: 'mai/26',
   currency: 'R$',
-  price1LabelPT: 'Gasolina', price1LabelEN: 'Gasoline', price1Val: 'R$ 6,65/L',
-  price2LabelPT: 'Etanol',   price2LabelEN: 'Ethanol',  price2Val: 'R$ 4,44/L', price2Show: true,
-  price3LabelPT: 'Energia',  price3LabelEN: 'Energy',   price3Val: 'R$ 0,75/kWh',
-  price4LabelPT: 'Etanol compensa?', price4LabelEN: 'Ethanol worth it?', price4Val: '✓ Sim', price4Show: true,
+  // Só os rótulos. Os valores vêm do backend, ver carregarPrecos().
+  price1LabelPT: 'Gasolina', price1LabelEN: 'Gasoline',
+  price2LabelPT: 'Etanol',   price2LabelEN: 'Ethanol',  price2Show: true,
+  price3LabelPT: 'Energia',  price3LabelEN: 'Energy',
+  price4LabelPT: 'Etanol compensa?', price4LabelEN: 'Ethanol worth it?', price4Show: true,
   techTextPT: 'A <strong class="text-primary">Tabela PBEV INMETRO</strong> reúne dados de consumo, autonomia e emissões de centenas de modelos vendidos no Brasil, incluindo elétricos, híbridos e flex. É a referência usada pelo nosso simulador.',
   techTextEN: 'The <strong class="text-primary">PBEV table (INMETRO)</strong> covers consumption, range and emissions data for hundreds of models sold in Brazil, including EVs, hybrids and flex-fuel. It is the reference used by our simulator.',
   disclaimerPT: 'Dados: PBEV INMETRO · Preços médios públicos de combustíveis',
   disclaimerEN: 'Data: PBEV INMETRO · Average public fuel prices',
 };
+
+// ── PREÇOS DE REFERÊNCIA ───────────────────────────────────────────────────
+// Vêm de /api/precos, o mesmo arquivo que o backend usa na conta. Antes
+// estavam escritos aqui e no backend, em separado, com rótulo "mai/26".
+let PRECOS = null;
+
+async function carregarPrecos() {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/precos`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    PRECOS = await res.json();
+  } catch (e) {
+    console.error('Falha ao carregar preços de referência:', e);
+  }
+  aplicarPrecos();
+}
+
+function aplicarPrecos() {
+  if (!PRECOS) return;
+  const c = PRECOS.combustiveis, e = PRECOS.energia;
+  const por = (id, texto) => { const el = document.getElementById(id); if (el) el.textContent = texto; };
+  por('priceSourceLabel', 'ANP ' + periodoBR(c.periodo));
+  por('price1Val', `R$ ${num(c.gasolina, 2)}/L`);
+  por('price2Val', `R$ ${num(c.etanol, 2)}/L`);
+  por('priceDieselVal', `R$ ${num(c.diesel, 2)}/L`);
+  por('price3Val', `R$ ${num(e.kwh, 2)}/kWh`);
+  // Regra geral dos 70%. A recomendação de cada flex, no resultado, usa o
+  // consumo do próprio carro.
+  const paridade = c.etanol / c.gasolina;
+  const sim = paridade < 0.7;
+  por('price4Val', `${sim ? '✓ ' + (lang==='pt'?'Sim':'Yes') : '✗ ' + (lang==='pt'?'Não':'No')} (${num(paridade * 100, 0)}%)`);
+}
 
 // ── TAXONOMIA DE VEÍCULOS (seletores em cascata) ────────────────────────────
 // A taxonomia vem de pbev.json, o único conjunto de dados do app desde que a
@@ -943,7 +1011,7 @@ async function carregarTaxonomia() {
 
 function popularSelect(selectEl, opcoes, placeholder) {
   selectEl.innerHTML = `<option value="">${placeholder}</option>` +
-    opcoes.map(o => `<option value="${o}">${o}</option>`).join('');
+    opcoes.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
 }
 
 function resetarVersao(prefix) {
@@ -980,6 +1048,8 @@ async function popularVersoes(prefix) {
   const selVersao = document.getElementById(`${prefix}_versao`);
   popularSelect(selVersao, taxonomia[marca][modelo], 'Selecione a versão');
   selVersao.disabled = false;
+  // Modelo com uma versão só: já fica escolhida, porque a versão é obrigatória.
+  if (taxonomia[marca][modelo].length === 1) selVersao.value = taxonomia[marca][modelo][0];
   return true;
 }
 
@@ -1001,9 +1071,8 @@ window.addEventListener('DOMContentLoaded', () => {
     popularMarcas(prefix);
     configurarCascata(prefix);
   });
-  // Os textos e preços também estão no HTML estático, mas aplicar aqui deixa
-  // a constante REGIAO como fonte única, em vez de depender de os dois baterem.
   aplicarTextosRegiao();
+  carregarPrecos();
 });
 
 function aplicarTextosRegiao() {
@@ -1015,17 +1084,12 @@ function aplicarTextosRegiao() {
   if (dsLabel) dsLabel.textContent = r.dataSource;
 
   // Sidebar preços
-  const ps = document.getElementById('priceSourceLabel');
-  if (ps) ps.textContent = r.priceSource;
   const p1l = document.getElementById('price1Label'); if(p1l) p1l.textContent = l==='pt' ? r.price1LabelPT : r.price1LabelEN;
-  const p1v = document.getElementById('price1Val'); if(p1v) p1v.textContent = r.price1Val;
   const p2l = document.getElementById('price2Label'); if(p2l) p2l.textContent = l==='pt' ? r.price2LabelPT : r.price2LabelEN;
-  const p2v = document.getElementById('price2Val'); if(p2v) p2v.textContent = r.price2Val;
   const p2r = document.getElementById('price2Row'); if(p2r) p2r.style.display = r.price2Show ? '' : 'none';
   const p3l = document.getElementById('price3Label'); if(p3l) p3l.textContent = l==='pt' ? r.price3LabelPT : r.price3LabelEN;
-  const p3v = document.getElementById('price3Val'); if(p3v) p3v.textContent = r.price3Val;
   const p4l = document.getElementById('price4Label'); if(p4l) p4l.textContent = l==='pt' ? r.price4LabelPT : r.price4LabelEN;
-  const p4v = document.getElementById('price4Val'); if(p4v) p4v.textContent = r.price4Val;
+  aplicarPrecos();
   const p4r = document.getElementById('price4Row'); if(p4r) p4r.style.display = r.price4Show ? '' : 'none';
 
   // Destaque técnico
