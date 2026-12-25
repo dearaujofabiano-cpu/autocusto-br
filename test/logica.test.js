@@ -8,7 +8,7 @@ const { montarLink, lerLink, montarRanking, textoCompartilhar } = require('../lo
 const ONIX = { marca: 'CHEVROLET', modelo: 'ONIX', versao: 'PREMIER' };
 const DOLPHIN = { marca: 'BYD', modelo: 'DOLPHIN MINI', versao: 'GS EV' };
 const KING = { marca: 'BYD', modelo: 'KING', versao: 'GS DM' };
-const BASE = 'https://autocusto-podevcast.vercel.app/';
+const BASE = 'https://autocusto.navitascore.com/';
 
 const busca = link => new URL(link).search;
 
